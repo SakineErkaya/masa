@@ -15,7 +15,9 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Adım adım ilerle: her adımda ne yapılacağını ve **neden** yapıldığını kısaca açıkla, sonra uygula.
 - Büyük kod bloklarını tek seferde yazma; küçük, gözden geçirilebilir parçalar halinde ilerle. Sakine'nin her satırı mülakatta açıklayabilmesi gerekiyor.
 - Önemli mimari kararlarda alternatifleri ve seçilen yolun gerekçesini söyle.
-- Her anlamlı adımdan sonra Conventional Commits ile commit öner (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
+- Her anlamlı adımdan sonra Conventional Commits ile commit öner (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Commit'i Sakine onaylamadan atma.
+- Her iş dört aşamada yürür ve aşamalar başlıkla gösterilir: **1. Planla** (hedef, değişecek dosyalar, kapsam dışı, riskler) → **2. Uygula** (küçük parçalar) → **3. İncele** (diff'i oku; doğruluk, güvenlik, CLAUDE.md kuralları) → **4. Test et** (typecheck, build, test, çalışan uygulamada doğrulama; sonucu dürüstçe raporla).
+- Komut açıklamaları ve kullanıcıya sorular Türkçe.
 
 ## Teknoloji
 
@@ -28,6 +30,28 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Ödeme: iyzico sandbox; dosyalar: Cloudflare R2
 - Test: Vitest, Supertest, Playwright; CI: GitHub Actions
 - Canlı: Vercel (web), Railway (API, Postgres, Redis)
+- TypeScript: kökte ve web'de TS 7; `apps/api` **TS 6.0.3** kullanır (Nest CLI ve `emitDecoratorMetadata` TS 7 ile henüz çalışmıyor, TS 7.1 bekleniyor). API CommonJS'tir.
+- Prisma **7.10.1**'e sabit (npm'deki `latest` etiketi yanlışlıkla 8.0.0-rc'yi gösteriyor). Driver adapter (`@prisma/adapter-pg`), client `moduleFormat = "cjs"` ile `apps/api/src/generated/prisma`'ya üretilir (gitignore'da). Üretimi Turbo'nun `db:generate` görevi yapar; `build`, `check-types`, `dev` buna bağlıdır.
+
+## Mimari
+
+**Backend: modüler monolit + seçici Clean Architecture**
+
+- `apps/api/src/modules/<alan>/`: her iş alanı bir Nest modülü. Planlanan modüller: `identity`, `tenancy`, `menu`, `floor`, `ordering`, `kitchen`, `billing`, `realtime`, `reporting`, `health`.
+- `apps/api/src/shared/`: alanlar arası altyapı (prisma, tenant bağlamı, event bus, config).
+- `app.module.ts` sadece bileşim kökü (composition root); route sahibi değildir.
+- Modül sınırı: bir modül başka modülün tablosuna Prisma ile doğrudan erişmez; onun `exports` ettiği servisi çağırır veya olayını dinler. (Tek `schema.prisma` olduğu için bu kural lint ile denetlenecek.)
+- Zengin modüller (`ordering`, `billing`, `kitchen`): `domain/` (saf TS, DB'siz test edilir) → `application/` (use case) → `infrastructure/` (Prisma repo, outbox) → `presentation/` (controller, DTO). Outbox için repository'ler transaction bağlamı taşır.
+- CRUD modüller (`menu`, `floor`, `tenancy`, `identity`): controller → service → Prisma; gereksiz repository/mapper yok.
+- Dış sistemler (iyzico, e-Adisyon, LLM, R2) her zaman port/adapter arkasında; test ve demoda mock adapter.
+
+**Frontend (`apps/web`): Feature-Sliced Design**
+
+- Katmanlar `src/` altında: `app` → `pages` → `widgets` → `features` → `entities` → `shared`; importlar yalnızca aşağı doğru.
+- Next.js `app/` klasörü sadece ince rota dosyaları; FSD `app`/`pages` adlarıyla çakışma FSD'nin resmi Next.js rehberine göre çözülecek (kurulu sürümle doğrula).
+- Veri çekme server tarafında (`pages`/`widgets`), etkileşim `features`'ta `"use client"`.
+- `packages/ui` = tasarım sistemi (garson uygulamasıyla ortak); `apps/web/src/shared/ui` = sadece web'e özgü parçalar.
+- Backend modülleri ve frontend slice'ları aynı alan dilini kullanır; sözleşme `packages/shared` Zod şemaları.
 
 ## Kurallar
 
@@ -42,14 +66,18 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 ```bash
 docker compose up -d   # PostgreSQL (5432) ve Redis (6379)
 pnpm install
-pnpm dev               # web: http://localhost:3000
+pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
+cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
 ```
 
 ## Durum
 
 - [x] Geliştirme ortamı (Node 26, pnpm, Docker/OrbStack, SSH)
 - [x] Turborepo iskeleti, örnek docs uygulaması silindi, GitHub'a gönderildi
-- [ ] `compose.yaml` ile PostgreSQL ve Redis (Adım 3)
-- [ ] NestJS API'yi `apps/api` olarak ekle, Prisma ve ilk şema
-- [ ] Kayıt/giriş, restoran oluşturma, rol kontrolü
+- [x] `compose.yaml` ile PostgreSQL 18 ve Redis 8 (healthcheck'li)
+- [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /health` (DB kontrolü, 503)
+- [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
+- [ ] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy` modülleri)
+- [ ] RLS: uygulama rolü + `SET LOCAL app.restaurant_id` (Prisma extension)
+- [ ] `apps/web` FSD yapısına geçiş
 - [ ] GitHub Actions: lint, typecheck, test
