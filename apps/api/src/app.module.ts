@@ -1,15 +1,18 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HealthModule } from "./modules/health/health.module";
+import { IdentityModule } from "./modules/identity/identity.module";
+import { validateEnv } from "./shared/config/env";
 import { PrismaModule } from "./shared/prisma/prisma.module";
 
 // Composition root: wires shared infrastructure and feature modules, owns no routes
 @Module({
   imports: [
     // Scripts run from apps/api, the shared .env lives at the monorepo root
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: "../../.env" }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: "../../.env", validate: validateEnv }),
     PrismaModule,
     HealthModule,
+    IdentityModule,
   ],
 })
 export class AppModule {}

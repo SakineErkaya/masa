@@ -17,6 +17,8 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1).max(128),
+  // Optional: defaults to the user's oldest membership
+  restaurantId: z.uuid().optional(),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

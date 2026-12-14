@@ -4,4 +4,5 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   '@swc/core': false
+  argon2: false
   prisma: true

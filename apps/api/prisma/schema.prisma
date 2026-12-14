@@ -27,7 +27,8 @@ model Restaurant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships Membership[]
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -39,7 +40,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships Membership[]
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
 }
 
 model Membership {
@@ -53,5 +55,27 @@ model Membership {
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, restaurantId])
+  @@index([restaurantId])
+}
+
+// Opaque refresh tokens, stored only as SHA-256 hashes. Rotated on every use;
+// a revoked token coming back means theft, so its whole family is revoked.
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  userId       String    @db.Uuid
+  // All tokens descending from one login share a family
+  familyId     String    @db.Uuid
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  // Kept instead of deleting the row: needed to detect reuse
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
   @@index([restaurantId])
 }
