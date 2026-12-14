@@ -68,7 +68,11 @@ docker compose up -d   # PostgreSQL (5432) ve Redis (6379)
 pnpm install
 pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
 cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
+pnpm test              # birim testleri (DB'siz, src/**/*.spec.ts)
+pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
 ```
+
+Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertest. E2E dosyaları sırayla çalışır; veri silen her yardımcı önce `assertTestDatabase()` çağırır. Turbo'ya bayrak verirken `pnpm turbo run test --ui=stream` kullan (`pnpm test -- --ui=...` bayrağı Vitest'e geçirir).
 
 ## Durum
 

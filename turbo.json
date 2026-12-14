@@ -21,6 +21,15 @@
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
       "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build", "db:generate"],
+      "outputs": []
+    },
+    "test:e2e": {
+      "dependsOn": ["^build", "db:generate"],
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL"]
     }
   }
 }
