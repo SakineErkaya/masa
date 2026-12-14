@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+// Normalize first, then validate: " Ali@X.com " becomes "ali@x.com"
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+
+// Upper bound keeps argon2 hashing cheap enough to avoid DoS; never trim passwords
+export const passwordSchema = z.string().min(8).max(128);
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: emailSchema,
+  password: passwordSchema,
+  restaurantName: z.string().trim().min(2).max(100),
+});
+
+// Login must not re-apply the signup policy: tightening it later would lock out existing users
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(128),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
