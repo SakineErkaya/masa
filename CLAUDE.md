@@ -77,7 +77,12 @@ cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliği
 - [x] `compose.yaml` ile PostgreSQL 18 ve Redis 8 (healthcheck'li)
 - [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
-- [ ] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy` modülleri)
+- [ ] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy` modülleri) — dal: `feat/auth`
+- [ ] Web giriş/kayıt sayfaları (auth API'sinden hemen sonra; FSD'nin ilk uygulaması)
+- [ ] Rate limiting (Redis tabanlı; Redis'i API'ye bağlarken, canlıya çıkmadan önce şart)
+- [ ] Mutfak tableti PIN ile cihaz girişi (KDS aşamasında; token `type: "device"`)
+- [ ] Şifremi unuttum (canlıdan önce; `MailService` adapter: yerelde Mailpit, canlıda Resend)
+- [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)
 - [ ] RLS: uygulama rolü + `SET LOCAL app.restaurant_id` (Prisma extension)
 - [ ] `apps/web` FSD yapısına geçiş
 - [ ] GitHub Actions: lint, typecheck, test
