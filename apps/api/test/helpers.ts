@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import type { Response } from "supertest";
+import request, { type Response } from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
 import { PasswordService } from "../src/modules/identity/password.service";
@@ -42,4 +42,25 @@ export function getCookie(res: Response, name: string): { value: string; raw: st
   const raw = header?.find((c) => c.startsWith(`${name}=`));
   if (!raw) return undefined;
   return { value: decodeURIComponent(raw.slice(name.length + 1).split(";")[0] ?? ""), raw };
+}
+
+// Adds another user to an existing restaurant with the given role
+export async function seedMember(
+  app: INestApplication,
+  restaurantId: string,
+  role: "MANAGER" | "WAITER" | "KITCHEN" | "CASHIER",
+  email: string,
+  password = "secret123",
+) {
+  const prisma = app.get(PrismaService);
+  const passwordHash = await app.get(PasswordService).hash(password);
+  const user = await prisma.user.create({ data: { name: role, email, passwordHash } });
+  await prisma.membership.create({ data: { userId: user.id, restaurantId, role } });
+  return { user, email, password };
+}
+
+// Logs in and returns a Cookie header value carrying the access token
+export async function loginCookie(app: INestApplication, email: string, password = "secret123") {
+  const res = await request(app.getHttpServer()).post("/auth/login").send({ email, password }).expect(200);
+  return `access_token=${getCookie(res, "access_token")?.value}`;
 }

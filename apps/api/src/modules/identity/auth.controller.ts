@@ -1,14 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { loginSchema, type LoginInput } from "@repo/shared/auth";
+import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from "@repo/shared/auth";
 import type { Request, Response } from "express";
 import type { Env } from "../../shared/config/env";
 import { ZodValidationPipe } from "../../shared/validation/zod-validation.pipe";
 import type { AccessTokenPayload } from "./access-token";
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "./auth.cookies";
+import { Public } from "./auth.decorators";
 import { AuthService } from "./auth.service";
 import { CurrentUser } from "./current-user.decorator";
-import { JwtAuthGuard } from "./jwt-auth.guard";
 
 @Controller("auth")
 export class AuthController {
@@ -21,7 +21,20 @@ export class AuthController {
     this.secureCookies = config.get("NODE_ENV", { infer: true }) === "production";
   }
 
+  // Creates user + restaurant + OWNER membership, then signs in
+  @Public()
+  @Post("register")
+  async register(
+    @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const session = await this.auth.register(body);
+    setAuthCookies(res, session, this.secureCookies);
+    return session.profile;
+  }
+
   // Tokens travel only in httpOnly cookies; the body carries the profile, never a token
+  @Public()
   @Post("login")
   @HttpCode(200)
   async login(
@@ -33,6 +46,7 @@ export class AuthController {
     return session.profile;
   }
 
+  @Public()
   @Post("refresh")
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -43,7 +57,8 @@ export class AuthController {
     return session.profile;
   }
 
-  // No guard: logging out must work even with an expired access token
+  // Public: logging out must work even with an expired access token
+  @Public()
   @Post("logout")
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -53,7 +68,6 @@ export class AuthController {
   }
 
   @Get("me")
-  @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: AccessTokenPayload) {
     return this.auth.me(user);
   }

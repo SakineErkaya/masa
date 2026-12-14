@@ -1,6 +1,9 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { Public } from "../identity/auth.decorators";
 
+// Probed by Railway / load balancers without credentials
+@Public()
 @Controller("health")
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}

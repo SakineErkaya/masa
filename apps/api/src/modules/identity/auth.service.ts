@@ -1,13 +1,18 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { LoginInput } from "@repo/shared/auth";
+import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import type { LoginInput, RegisterInput } from "@repo/shared/auth";
+import { isUniqueViolation } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import { MembershipsService } from "../tenancy/memberships.service";
+import { RestaurantsService } from "../tenancy/restaurants.service";
 import type { AccessTokenPayload } from "./access-token";
 import { PasswordService } from "./password.service";
 import { TokenService } from "./token.service";
 
 type Membership = NonNullable<Awaited<ReturnType<MembershipsService["findForLogin"]>>>;
 type User = { id: string; name: string; email: string };
+
+const EMAIL_TAKEN = "Email already registered";
+const MAX_REGISTER_ATTEMPTS = 3;
 
 export type Session = {
   accessToken: string;
@@ -30,7 +35,21 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly memberships: MembershipsService,
+    private readonly restaurants: RestaurantsService,
   ) {}
+
+  async register(input: RegisterInput): Promise<Session> {
+    // Fast path; the unique constraint still guards the race below
+    if (await this.emailExists(input.email)) throw new ConflictException(EMAIL_TAKEN);
+    // Hash before the transaction: argon2 is slow and must not hold a DB connection
+    const passwordHash = await this.passwords.hash(input.password);
+
+    const { user, restaurant } = await this.createAccount(input, passwordHash);
+    const membership = await this.memberships.findForLogin(user.id, restaurant.id);
+    if (!membership) throw new Error("Membership missing right after registration");
+    const refreshToken = await this.tokens.issueRefreshToken(user.id, restaurant.id);
+    return this.startSession(user, membership, refreshToken);
+  }
 
   async login({ email, password, restaurantId }: LoginInput): Promise<Session> {
     const user = await this.prisma.user.findUnique({ where: { email } });
@@ -63,6 +82,32 @@ export class AuthService {
     const membership = await this.memberships.findForLogin(sub, restaurantId);
     if (!user || !membership) throw new UnauthorizedException();
     return toProfile(user, membership);
+  }
+
+  // User (identity) + restaurant and OWNER membership (tenancy) commit together or not at all
+  private async createAccount(input: RegisterInput, passwordHash: string) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const user = await tx.user.create({ data: { name: input.name, email: input.email, passwordHash } });
+          const restaurant = await this.restaurants.createWithOwner(tx, {
+            name: input.restaurantName,
+            ownerId: user.id,
+            forceSuffix: attempt > 1,
+          });
+          return { user, restaurant };
+        });
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+        // Lost a race: the email was registered meanwhile, or the slug was taken
+        if (await this.emailExists(input.email)) throw new ConflictException(EMAIL_TAKEN);
+        if (attempt === MAX_REGISTER_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  private async emailExists(email: string): Promise<boolean> {
+    return (await this.prisma.user.count({ where: { email } })) > 0;
   }
 
   private async startSession(user: User, membership: Membership, refreshToken: string): Promise<Session> {

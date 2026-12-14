@@ -7,6 +7,10 @@
     "./auth": {
       "types": "./src/auth.ts",
       "default": "./dist/auth.js"
+    },
+    "./restaurant": {
+      "types": "./src/restaurant.ts",
+      "default": "./dist/restaurant.js"
     }
   },
   "scripts": {

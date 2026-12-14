@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { restaurantNameSchema } from "./restaurant.js";
 
 // Normalize first, then validate: " Ali@X.com " becomes "ali@x.com"
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
@@ -10,7 +11,7 @@ export const registerSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: emailSchema,
   password: passwordSchema,
-  restaurantName: z.string().trim().min(2).max(100),
+  restaurantName: restaurantNameSchema,
 });
 
 // Login must not re-apply the signup policy: tightening it later would lock out existing users

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { APP_GUARD } from "@nestjs/core";
 import { JwtModule } from "@nestjs/jwt";
 import type { Env } from "../../shared/config/env";
 import { TenancyModule } from "../tenancy/tenancy.module";
@@ -7,6 +8,7 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { PasswordService } from "./password.service";
+import { RolesGuard } from "./roles.guard";
 import { ACCESS_TOKEN_TTL_SECONDS, TokenService } from "./token.service";
 
 @Module({
@@ -23,7 +25,14 @@ import { ACCESS_TOKEN_TTL_SECONDS, TokenService } from "./token.service";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, TokenService, JwtAuthGuard],
-  exports: [PasswordService, TokenService, JwtAuthGuard],
+  providers: [
+    AuthService,
+    PasswordService,
+    TokenService,
+    // Global guards run in registration order: authenticate first, then authorize
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
+  exports: [PasswordService, TokenService],
 })
 export class IdentityModule {}

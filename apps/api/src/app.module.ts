@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
+import { TenancyModule } from "./modules/tenancy/tenancy.module";
 import { validateEnv } from "./shared/config/env";
 import { PrismaModule } from "./shared/prisma/prisma.module";
 
@@ -13,6 +14,7 @@ import { PrismaModule } from "./shared/prisma/prisma.module";
     PrismaModule,
     HealthModule,
     IdentityModule,
+    TenancyModule,
   ],
 })
 export class AppModule {}
