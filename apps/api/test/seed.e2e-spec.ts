@@ -1,0 +1,38 @@
+import type { INestApplication } from "@nestjs/common";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "../prisma/demo-data";
+import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { createTestApp, resetDatabase } from "./helpers";
+
+describe("demo seed", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+    await resetDatabase(app);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("is idempotent: running twice does not duplicate anything", async () => {
+    await seedDemo(prisma);
+    await seedDemo(prisma);
+    expect(await prisma.restaurant.count()).toBe(1);
+    expect(await prisma.user.count()).toBe(DEMO_STAFF.length);
+    expect(await prisma.membership.count()).toBe(DEMO_STAFF.length);
+  });
+
+  it.each(DEMO_STAFF)("lets $email log in as $role", async ({ email, role }) => {
+    const res = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send({ email, password: DEMO_PASSWORD })
+      .expect(200);
+    expect(res.body.role).toBe(role);
+    expect(res.body.restaurant.name).toBe("Lezzet Durağı");
+  });
+});

@@ -1,0 +1,27 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "./demo-data";
+
+// Run with: pnpm db:seed (prisma db seed -> tsx prisma/seed.ts)
+async function main() {
+  // Known-password demo accounts must never reach production
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error("Refusing to seed demo accounts with NODE_ENV=production");
+  }
+  const connectionString = process.env["DATABASE_URL"];
+  if (!connectionString) throw new Error("DATABASE_URL is not set (copy .env.example to .env)");
+
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  try {
+    const { restaurant } = await seedDemo(prisma);
+    console.log(`Seeded "${restaurant.name}" (slug: ${restaurant.slug}). Demo logins, password "${DEMO_PASSWORD}":`);
+    for (const staff of DEMO_STAFF) console.log(`  ${staff.role.padEnd(8)} ${staff.email}`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});
