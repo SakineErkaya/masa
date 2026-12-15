@@ -72,11 +72,27 @@
   /* Motion: short, and always used with motion-safe: so "reduce motion" turns it off */
   --animate-reveal: reveal 350ms ease-out both;
   --animate-fill-x: fill-x 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fill-y: fill-y 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-wipe: wipe 900ms ease-out both;
 
   @keyframes reveal {
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  @keyframes fill-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  /* Draws a line chart from left to right; the negative edges leave room for the stroke */
+  @keyframes wipe {
+    from {
+      clip-path: inset(-4px 100% -4px 0);
+    }
+    to {
+      clip-path: inset(-4px -4px -4px 0);
     }
   }
   @keyframes fill-x {
