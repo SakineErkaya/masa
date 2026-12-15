@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Ysabeau_Office } from "next/font/google";
 import "@repo/ui/globals.css";
 
 // latin-ext carries Turkish letters (ğ, ş, ı, İ); without it they fall back to another font
-const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
+const ysabeau = Ysabeau_Office({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: { default: "Masa", template: "%s · Masa" },
@@ -16,7 +16,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="tr" className={`${geist.variable} font-sans antialiased`}>
+    // data-scroll-behavior: smooth for in-page links, but Next still jumps instantly between pages
+    <html
+      lang="tr"
+      data-scroll-behavior="smooth"
+      className={`${ysabeau.variable} font-sans antialiased motion-safe:scroll-smooth`}
+    >
       <body>{children}</body>
     </html>
   );
