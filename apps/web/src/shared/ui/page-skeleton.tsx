@@ -6,12 +6,15 @@ const times = (count: number) => Array.from({ length: count }, (_, index) => ind
 // (PageHeader, StatCards, DataTable), so nothing jumps when the content takes its place.
 export function PageSkeleton({
   hasAction = false,
+  // The sales section of the panel
+  hasCharts = false,
   hasTabs = false,
   // Rows with a second line of text, like a product and its description
   tallRows = false,
   rowCount = 6,
 }: {
   hasAction?: boolean;
+  hasCharts?: boolean;
   hasTabs?: boolean;
   tallRows?: boolean;
   rowCount?: number;
@@ -37,6 +40,27 @@ export function PageSkeleton({
         </div>
         {hasAction && <Skeleton className="h-9 w-28 rounded-lg" />}
       </div>
+
+      {hasCharts && (
+        <>
+          <div className="grid gap-3">
+            <Skeleton className="my-1 h-5 w-56" />
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+              {["xl:col-span-2", ""].map((span) => (
+                <div key={span} className={`grid gap-5 rounded-xl border bg-card p-4 ${span}`}>
+                  <div className="grid gap-1">
+                    <Skeleton className="my-1 h-3 w-28" />
+                    <Skeleton className="my-1 h-6 w-40" />
+                    <Skeleton className="my-0.5 h-3 w-36" />
+                  </div>
+                  <Skeleton className="h-54" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <Skeleton className="-mb-2 mt-1 h-5 w-20" />
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {times(4).map((card) => (

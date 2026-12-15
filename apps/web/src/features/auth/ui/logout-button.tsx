@@ -7,8 +7,7 @@ import { useState, useTransition } from "react";
 import { z } from "zod";
 import { apiFetch } from "@/shared/api";
 
-// `collapsed`: the narrow sidebar shows only the icon; the faded text still names the button
-export function LogoutButton({ collapsed = false }: { collapsed?: boolean }) {
+export function LogoutButton() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -28,18 +27,15 @@ export function LogoutButton({ collapsed = false }: { collapsed?: boolean }) {
 
   return (
     <div className="grid w-full gap-1">
-      {failed && <p role="alert" className="px-3.5 text-sm text-destructive">Çıkış yapılamadı, tekrar deneyin.</p>}
+      {failed && <p role="alert" className="px-3 pt-1 text-sm text-destructive">Çıkış yapılamadı, tekrar deneyin.</p>}
       <Button
         variant="ghost"
         onClick={logout}
         disabled={pending}
-        title={collapsed ? "Çıkış yap" : undefined}
-        className="h-11 w-full justify-start gap-3 overflow-hidden px-3.5"
+        className="h-10 w-full justify-start gap-3 px-3"
       >
         <LogOutIcon aria-hidden className="size-4.5" />
-        <span className={`transition-opacity duration-200 ${collapsed ? "opacity-0" : ""}`}>
-          {pending ? "Çıkış yapılıyor…" : "Çıkış yap"}
-        </span>
+        {pending ? "Çıkış yapılıyor…" : "Çıkış yap"}
       </Button>
     </div>
   );

@@ -2,14 +2,16 @@ import { menuSchema } from "@repo/shared/menu";
 import { formatKurus } from "@repo/shared/money";
 import type { Metadata } from "next";
 import { menuHref, summarizeItems } from "@/entities/menu";
+import { canSeeSales } from "@/entities/session";
 import { requireSession } from "@/entities/session/index.server";
 import { serverApiFetch } from "@/shared/api/index.server";
 import { PageHeader, StatCard, StatCards } from "@/shared/ui";
 import { CategoryOverview } from "./category-overview";
+import { SalesOverview } from "./sales-overview";
 
 export const metadata: Metadata = { title: "Panel" };
 
-// Shows only data that exists today (the menu). Orders, tables and revenue join when their modules do.
+// The menu numbers are real. Sales are sample data (labelled on the page) until the ordering module exists.
 // The layout already checks the session, but a layout does not re-run on client navigation,
 // so every page checks it again (cached, no extra request).
 export async function DashboardPage() {
@@ -20,10 +22,13 @@ export async function DashboardPage() {
     <main className="grid grid-cols-1 gap-6">
       <PageHeader
         title={`Hoş geldin, ${session.user.name}`}
-        description="Panel, menünün bugünkü durumunu tek bakışta gösterir."
+        description={canSeeSales(session.role) ? "Satışların ve menünün durumu tek bakışta." : "Menünün durumu tek bakışta."}
         tips={["Bir karta dokun, menüde ilgili ürünleri gör.", "Bir kategoriye dokun, özeti yanda açılsın."]}
       />
 
+      {canSeeSales(session.role) && <SalesOverview />}
+
+      <h2 className="-mb-3 text-lg font-semibold tracking-tight">Menü</h2>
       <StatCards label="Menü özeti">
         <StatCard
           order={0}
