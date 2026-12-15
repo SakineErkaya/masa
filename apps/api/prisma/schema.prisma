@@ -29,6 +29,9 @@ model Restaurant {
 
   memberships   Membership[]
   refreshTokens RefreshToken[]
+  categories    Category[]
+  menuItems     MenuItem[]
+  priceHistory  PriceHistory[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -78,4 +81,94 @@ model RefreshToken {
   @@index([familyId])
   @@index([userId])
   @@index([restaurantId])
+}
+
+// Kitchen display routing: each item goes to one station's screen
+enum Station {
+  HOT
+  COLD
+  BAR
+}
+
+// The 14 allergens food law requires to be declared (Turkish Food Codex, same list as the EU)
+enum Allergen {
+  GLUTEN
+  CRUSTACEANS
+  EGGS
+  FISH
+  PEANUTS
+  SOYBEANS
+  MILK
+  NUTS
+  CELERY
+  MUSTARD
+  SESAME
+  SULPHITES
+  LUPIN
+  MOLLUSCS
+}
+
+model Category {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  name         String
+  // Display order within the menu (drag and drop in the panel)
+  position     Int       @default(0)
+  // Archived instead of deleted: past orders still point at their items
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items      MenuItem[]
+
+  // Target of the tenant-safe foreign key from MenuItem (see there)
+  @@unique([id, restaurantId])
+  @@index([restaurantId, position])
+}
+
+model MenuItem {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  restaurantId String     @db.Uuid
+  categoryId   String     @db.Uuid
+  name         String
+  description  String?
+  // Price as shown on the menu: VAT included, in kuruş (never a float)
+  priceKurus   Int
+  // VAT percentage: 0, 1, 10 or 20 (checked in the migration)
+  vatRate      Int
+  station      Station
+  allergens    Allergen[] @default([])
+  // "Sold out" toggle; the item stays on the menu but can't be ordered
+  isAvailable  Boolean    @default(true)
+  position     Int        @default(0)
+  imageUrl     String?
+  archivedAt   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  // Composite key: the category must belong to the same restaurant. Foreign key checks
+  // bypass RLS, so a plain categoryId could point at another restaurant's category.
+  category     Category       @relation(fields: [categoryId, restaurantId], references: [id, restaurantId])
+  priceHistory PriceHistory[]
+
+  @@unique([id, restaurantId])
+  @@index([restaurantId, categoryId, position])
+}
+
+// Validity ranges of each item's price (price label regulation, reports).
+// The current price is the row with validTo = null (at most one per item, see migration).
+model PriceHistory {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  menuItemId   String    @db.Uuid
+  priceKurus   Int
+  validFrom    DateTime  @default(now())
+  validTo      DateTime?
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem   @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+
+  @@index([restaurantId, menuItemId, validFrom])
 }

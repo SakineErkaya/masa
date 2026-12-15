@@ -64,6 +64,34 @@ describe("row-level security", () => {
     ).rejects.toThrow(/row-level security/);
   });
 
+  // One check per tenant table added after the first RLS migration (see CLAUDE.md)
+  it("isolates the menu tables", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const restaurant of [a, b]) {
+      const category = await system.category.create({ data: { restaurantId: restaurant.id, name: "c" } });
+      const item = await system.menuItem.create({
+        data: { restaurantId: restaurant.id, categoryId: category.id, name: "i", priceKurus: 100, vatRate: 10, station: "HOT" },
+      });
+      await system.priceHistory.create({ data: { restaurantId: restaurant.id, menuItemId: item.id, priceKurus: 100 } });
+    }
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [await tenant.category.findMany(), await tenant.menuItem.findMany(), await tenant.priceHistory.findMany()]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
+  });
+
+  // Foreign key checks ignore RLS, so the composite (categoryId, restaurantId) key is what
+  // stops an item from pointing at another restaurant's category, even for masa_system
+  it("won't link an item to another restaurant's category", async () => {
+    const system = app.get(SystemPrismaService);
+    const categoryOfB = await system.category.create({ data: { restaurantId: b.id, name: "c" } });
+    await expect(
+      system.menuItem.create({
+        data: { restaurantId: a.id, categoryId: categoryOfB.id, name: "i", priceKurus: 100, vatRate: 10, station: "HOT" },
+      }),
+    ).rejects.toThrow(/Foreign key constraint/);
+  });
+
   it("scopes interactive transactions with tenantTransaction", async () => {
     const seen = await prisma.tenantTransaction(a.id, async (tx) => {
       await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });
