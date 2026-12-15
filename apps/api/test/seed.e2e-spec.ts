@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "../prisma/demo-data";
+import { DEMO_MENU, DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "../prisma/demo-data";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, resetDatabase } from "./helpers";
 
@@ -25,6 +25,10 @@ describe("demo seed", () => {
     expect(await prisma.restaurant.count()).toBe(1);
     expect(await prisma.user.count()).toBe(DEMO_STAFF.length);
     expect(await prisma.membership.count()).toBe(DEMO_STAFF.length);
+    const itemCount = DEMO_MENU.flatMap((c) => c.items).length;
+    expect(await prisma.category.count()).toBe(DEMO_MENU.length);
+    expect(await prisma.menuItem.count()).toBe(itemCount);
+    expect(await prisma.priceHistory.count({ where: { validTo: null } })).toBe(itemCount);
   });
 
   it.each(DEMO_STAFF)("lets $email log in as $role", async ({ email, role }) => {

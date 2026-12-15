@@ -4,3 +4,8 @@ import { Prisma } from "../../generated/prisma/client";
 export function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
+
+// P2025: the row to update/delete doesn't exist (or RLS hides it: another restaurant's row)
+export function isNotFound(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
+}
