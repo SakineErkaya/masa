@@ -1,8 +1,9 @@
+import { AUTH_COOKIES } from "@repo/shared/auth";
 import type { CookieOptions, Response } from "express";
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS } from "./token.service";
 
-export const ACCESS_COOKIE = "access_token";
-export const REFRESH_COOKIE = "refresh_token";
+export const ACCESS_COOKIE = AUTH_COOKIES.access;
+export const REFRESH_COOKIE = AUTH_COOKIES.refresh;
 // The refresh token is only sent to /api/auth/*, not with every API request (prefix set in app.setup.ts)
 const REFRESH_PATH = "/api/auth";
 
