@@ -2,17 +2,17 @@ import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "../prisma/demo-data";
-import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, resetDatabase } from "./helpers";
 
 describe("demo seed", () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: SystemPrismaService;
 
   beforeAll(async () => {
     app = await createTestApp();
-    prisma = app.get(PrismaService);
-    await resetDatabase(app);
+    prisma = app.get(SystemPrismaService);
+    await resetDatabase();
   });
 
   afterAll(async () => {

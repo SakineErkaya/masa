@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, getCookie, resetDatabase } from "./helpers";
 
 describe("POST /auth/register", () => {
@@ -16,7 +16,7 @@ describe("POST /auth/register", () => {
   });
 
   beforeEach(async () => {
-    await resetDatabase(app);
+    await resetDatabase();
   });
 
   afterAll(async () => {
@@ -35,7 +35,7 @@ describe("POST /auth/register", () => {
     const me = await request(app.getHttpServer()).get("/api/auth/me").set("Cookie", `access_token=${access?.value}`).expect(200);
     expect(me.body.restaurant.id).toBe(res.body.restaurant.id);
 
-    const restaurant = await app.get(PrismaService).restaurant.findUniqueOrThrow({ where: { id: res.body.restaurant.id } });
+    const restaurant = await app.get(SystemPrismaService).restaurant.findUniqueOrThrow({ where: { id: res.body.restaurant.id } });
     expect(restaurant.slug).toBe("lezzet-duragi");
   });
 
@@ -47,7 +47,7 @@ describe("POST /auth/register", () => {
   it("gives restaurants with the same name different slugs", async () => {
     await register().expect(201);
     await register({ email: "other@example.com" }).expect(201);
-    const slugs = (await app.get(PrismaService).restaurant.findMany()).map((r) => r.slug).sort();
+    const slugs = (await app.get(SystemPrismaService).restaurant.findMany()).map((r) => r.slug).sort();
     expect(slugs[0]).toBe("lezzet-duragi");
     expect(slugs[1]).toMatch(/^lezzet-duragi-[a-z0-9]{4}$/);
   });
@@ -56,7 +56,7 @@ describe("POST /auth/register", () => {
     const results = await Promise.all([register(), register()]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
 
-    const prisma = app.get(PrismaService);
+    const prisma = app.get(SystemPrismaService);
     expect(await prisma.user.count()).toBe(1);
     expect(await prisma.restaurant.count()).toBe(1);
     expect(await prisma.membership.count()).toBe(1);

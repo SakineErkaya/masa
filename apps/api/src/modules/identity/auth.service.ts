@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { AuthProfile, LoginInput, RegisterInput } from "@repo/shared/auth";
 import { isUniqueViolation } from "../../shared/prisma/errors";
-import { PrismaService } from "../../shared/prisma/prisma.service";
+import { SystemPrismaService } from "../../shared/prisma/system-prisma.service";
 import { MembershipsService } from "../tenancy/memberships.service";
 import { RestaurantsService } from "../tenancy/restaurants.service";
 import type { AccessTokenPayload } from "./access-token";
@@ -32,7 +32,8 @@ function toProfile(user: User, membership: Membership): AuthProfile {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly prisma: PrismaService,
+    // Sign-up, login and refresh happen before (or to decide) which restaurant applies
+    private readonly prisma: SystemPrismaService,
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly memberships: MembershipsService,

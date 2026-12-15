@@ -39,6 +39,9 @@ jobs:
     env:
       # e2e tests derive masa_test from this URL and create/migrate it themselves
       DATABASE_URL: postgresql://masa:masa@localhost:5432/masa
+      # Roles the API connects as (row-level security); e2e global setup gives them these passwords
+      APP_DATABASE_URL: postgresql://masa_app:masa_app@localhost:5432/masa
+      SYSTEM_DATABASE_URL: postgresql://masa_system:masa_system@localhost:5432/masa
       # Test-only value, never used outside CI; real secrets live in the hosting provider
       JWT_SECRET: ci-only-test-secret-do-not-use-anywhere-else
 

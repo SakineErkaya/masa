@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, getCookie, resetDatabase, seedOwner } from "./helpers";
 
 describe("auth", () => {
@@ -16,7 +16,7 @@ describe("auth", () => {
   });
 
   beforeEach(async () => {
-    await resetDatabase(app);
+    await resetDatabase();
     owner = await seedOwner(app);
   });
 
@@ -54,7 +54,7 @@ describe("auth", () => {
     });
 
     it("returns 403 when the user has no membership", async () => {
-      await app.get(PrismaService).membership.deleteMany();
+      await app.get(SystemPrismaService).membership.deleteMany();
       await login().expect(403);
     });
 

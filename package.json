@@ -9,6 +9,7 @@
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
+    "db:roles": "pnpm --filter api db:roles",
     "db:seed": "pnpm --filter api db:seed"
   },
   "devDependencies": {
