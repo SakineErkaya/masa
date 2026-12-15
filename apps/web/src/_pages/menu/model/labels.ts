@@ -1,6 +1,4 @@
-import type { Allergen, Station } from "@repo/shared/menu";
-
-export const stationLabel: Record<Station, string> = { HOT: "Sıcak", COLD: "Soğuk", BAR: "Bar" };
+import type { Allergen } from "@repo/shared/menu";
 
 // Wording follows the Turkish Food Codex allergen list
 export const allergenLabel: Record<Allergen, string> = {

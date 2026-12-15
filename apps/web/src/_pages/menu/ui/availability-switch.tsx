@@ -8,7 +8,7 @@ import { menuApi } from "../api/menu-api";
 
 // Flipped mid-service ("we're out of burgers"), so it must feel instant: the switch moves
 // right away and snaps back by itself if the request fails (the optimistic value ends with the transition).
-export function AvailabilitySwitch({ item }: { item: MenuItem }) {
+export function AvailabilitySwitch({ item, hideLabel = false }: { item: MenuItem; hideLabel?: boolean }) {
   const router = useRouter();
   const [available, setOptimistic] = useOptimistic(item.isAvailable);
   const [, startTransition] = useTransition();
@@ -28,7 +28,7 @@ export function AvailabilitySwitch({ item }: { item: MenuItem }) {
   return (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
       <Switch checked={available} onCheckedChange={toggle} aria-label={`${item.name} satışta`} />
-      <span className="w-12">{available ? "Satışta" : "Tükendi"}</span>
+      {!hideLabel && <span className="w-12 max-sm:hidden">{available ? "Satışta" : "Tükendi"}</span>}
     </label>
   );
 }

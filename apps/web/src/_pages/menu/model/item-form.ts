@@ -37,18 +37,18 @@ export function toItemInput(
   values: ItemFormValues,
 ): { ok: true; input: CreateMenuItemInput } | { ok: false; errors: FieldErrors } {
   const priceKurus = parseTlToKurus(values.price);
-  if (priceKurus === null) {
-    return { ok: false, errors: { priceKurus: ["Fiyatı 149,90 gibi yazın"] } };
-  }
   const parsed = createMenuItemSchema.safeParse({
     categoryId: values.categoryId,
     name: values.name,
     description: values.description.trim() || null,
-    priceKurus,
+    // A readable stand-in, so the other fields are still checked and all errors show at once
+    priceKurus: priceKurus ?? 0,
     vatRate: values.vatRate,
     station: values.station,
     allergens: values.allergens,
   });
-  if (!parsed.success) return { ok: false, errors: z.flattenError(parsed.error).fieldErrors };
+  const errors: FieldErrors = parsed.success ? {} : z.flattenError(parsed.error).fieldErrors;
+  if (priceKurus === null) errors.priceKurus = ["Fiyatı 149,90 gibi yazın"];
+  if (!parsed.success || priceKurus === null) return { ok: false, errors };
   return { ok: true, input: parsed.data };
 }

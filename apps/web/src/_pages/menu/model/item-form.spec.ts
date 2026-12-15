@@ -14,6 +14,11 @@ describe("toItemInput", () => {
     expect(result).toEqual({ ok: false, errors: { priceKurus: ["Fiyatı 149,90 gibi yazın"] } });
   });
 
+  it("reports an empty name and an unreadable price together", () => {
+    const result = toItemInput(emptyItemForm(categoryId));
+    expect(result).toEqual({ ok: false, errors: { name: ["Ad girin"], priceKurus: ["Fiyatı 149,90 gibi yazın"] } });
+  });
+
   it("reports schema errors per field", () => {
     const result = toItemInput({ ...emptyItemForm(categoryId), name: "   ", price: "10" });
     expect(result.ok).toBe(false);

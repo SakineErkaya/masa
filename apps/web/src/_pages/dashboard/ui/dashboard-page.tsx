@@ -1,22 +1,60 @@
-import { buttonVariants } from "@repo/ui/components/button";
+import { menuSchema } from "@repo/shared/menu";
+import { formatKurus } from "@repo/shared/money";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { menuHref, summarizeItems } from "@/entities/menu";
 import { requireSession } from "@/entities/session/index.server";
+import { serverApiFetch } from "@/shared/api/index.server";
+import { PageHeader, StatCard, StatCards } from "@/shared/ui";
+import { CategoryOverview } from "./category-overview";
 
 export const metadata: Metadata = { title: "Panel" };
 
-// Placeholder home: real content (today's orders, open tables) comes with the ordering/floor modules.
+// Shows only data that exists today (the menu). Orders, tables and revenue join when their modules do.
 // The layout already checks the session, but a layout does not re-run on client navigation,
 // so every page checks it again (cached, no extra request).
 export async function DashboardPage() {
-  const session = await requireSession();
+  const [session, { categories }] = await Promise.all([requireSession(), serverApiFetch("/menu", menuSchema)]);
+  const summary = summarizeItems(categories.flatMap((category) => category.items));
+
   return (
-    <main className="grid gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">Hoş geldin, {session.user.name}</h1>
-      <p className="text-muted-foreground">Siparişler ve masalar yakında burada. Şimdilik menüyü düzenleyebilirsin.</p>
-      <Link href="/dashboard/menu" className={buttonVariants({ variant: "outline", className: "justify-self-start" })}>
-        Menüye git
-      </Link>
+    <main className="grid grid-cols-1 gap-6">
+      <PageHeader
+        title={`Hoş geldin, ${session.user.name}`}
+        description="Panel, menünün bugünkü durumunu tek bakışta gösterir."
+        tips={["Bir karta dokun, menüde ilgili ürünleri gör.", "Bir kategoriye dokun, özeti yanda açılsın."]}
+      />
+
+      <StatCards label="Menü özeti">
+        <StatCard
+          order={0}
+          label="Satıştaki ürün"
+          value={`${summary.onSaleCount} / ${summary.itemCount}`}
+          hint="Menüdeki bütün ürünler içinde"
+          href={menuHref({ durum: "satista" })}
+        />
+        <StatCard
+          order={1}
+          label="Tükenen ürün"
+          value={String(summary.soldOutCount)}
+          hint={summary.soldOutCount === 0 ? "Her şey satışta" : "Şu an sipariş edilemez"}
+          href={menuHref({ durum: "tukendi" })}
+        />
+        <StatCard
+          order={2}
+          label="Kontrol edilecek"
+          value={String(summary.needsCheckCount)}
+          hint="Açıklaması veya alerjeni boş"
+          href={menuHref({ kontrol: "eksik" })}
+        />
+        <StatCard
+          order={3}
+          label="Ortalama fiyat"
+          value={summary.prices ? formatKurus(summary.prices.average) : "Yok"}
+          hint={summary.prices ? `En yüksek ${formatKurus(summary.prices.max)}` : "Menüde ürün yok"}
+        />
+      </StatCards>
+
+      <CategoryOverview categories={categories} />
     </main>
   );
 }
