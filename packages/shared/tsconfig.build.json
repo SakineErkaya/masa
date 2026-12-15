@@ -1,0 +1,5 @@
+{
+  // Like tsconfig.json, minus the tests (they don't ship in dist)
+  "extends": "./tsconfig.json",
+  "exclude": ["src/**/*.spec.ts"]
+}
