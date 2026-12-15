@@ -1,0 +1,54 @@
+import { createMenuItemSchema, type Allergen, type CreateMenuItemInput, type MenuItem, type Station } from "@repo/shared/menu";
+import { formatKurusPlain, parseTlToKurus } from "@repo/shared/money";
+import { z } from "zod";
+
+// What the form edits: price stays a string ("349,90") until submit, so typing is never fought
+export type ItemFormValues = {
+  categoryId: string;
+  name: string;
+  description: string;
+  price: string;
+  vatRate: CreateMenuItemInput["vatRate"];
+  station: Station;
+  allergens: Allergen[];
+};
+
+export type FieldErrors = Partial<Record<string, string[]>>;
+
+export function emptyItemForm(categoryId: string): ItemFormValues {
+  // Most dishes: 10% VAT, hot kitchen
+  return { categoryId, name: "", description: "", price: "", vatRate: 10, station: "HOT", allergens: [] };
+}
+
+export function itemToForm(item: MenuItem): ItemFormValues {
+  return {
+    categoryId: item.categoryId,
+    name: item.name,
+    description: item.description ?? "",
+    price: formatKurusPlain(item.priceKurus),
+    vatRate: item.vatRate,
+    station: item.station,
+    allergens: item.allergens,
+  };
+}
+
+// Same schema the API validates with, so the client cannot accept what the server rejects
+export function toItemInput(
+  values: ItemFormValues,
+): { ok: true; input: CreateMenuItemInput } | { ok: false; errors: FieldErrors } {
+  const priceKurus = parseTlToKurus(values.price);
+  if (priceKurus === null) {
+    return { ok: false, errors: { priceKurus: ["Fiyatı 149,90 gibi yazın"] } };
+  }
+  const parsed = createMenuItemSchema.safeParse({
+    categoryId: values.categoryId,
+    name: values.name,
+    description: values.description.trim() || null,
+    priceKurus,
+    vatRate: values.vatRate,
+    station: values.station,
+    allergens: values.allergens,
+  });
+  if (!parsed.success) return { ok: false, errors: z.flattenError(parsed.error).fieldErrors };
+  return { ok: true, input: parsed.data };
+}

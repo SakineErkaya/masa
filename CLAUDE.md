@@ -96,7 +96,8 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Demo verisi: `pnpm db:seed` (menü dahil; masa verisi `floor` modülüyle eklenecek)
 - [x] Menü API'si (`menu`): kategori/ürün CRUD (yazma OWNER/MANAGER), arşivleme, fiyat geçmişi (`PriceHistory`, tek açık aralık), bileşik FK ile restoranlar arası bağlantı engeli
 - [ ] Menü: seçenek grupları (ModifierGroup/Modifier)
-- [ ] Menü yönetimi paneli (web) — `apiFetch` otomatik yenilemesini tarayıcıda burada doğrula
+- [x] Menü yönetimi paneli (web, `/dashboard/menu`): kategori/ürün ekle-düzenle-kaldır, tükendi anahtarı (iyimser), rol bazlı salt okunur görünüm, `@repo/shared/money` (kuruş biçimlendirme/ayrıştırma); `apiFetch` otomatik yenilemesi tarayıcıda doğrulandı
+- FSD notu: kod tek sayfada kullanılıyorsa o sayfanın slice'ında durur (Steiger `insignificant-slice`); ikinci kullanıcı gelince (ör. QR menü) `entities/menu`'ye çıkarılır
 - [ ] Fotoğraf yükleme (R2, port/adapter) ve QR müşteri menüsü
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
