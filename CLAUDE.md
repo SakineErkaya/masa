@@ -54,6 +54,7 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Katmanlar `src/` altında: `app` → `pages` → `widgets` → `features` → `entities` → `shared`; importlar yalnızca aşağı doğru.
 - Next.js `app/` klasörü sadece ince rota dosyaları; FSD `app`/`pages` adlarıyla çakışma FSD'nin resmi Next.js rehberine göre çözülecek (kurulu sürümle doğrula).
 - Veri çekme server tarafında (`pages`/`widgets`), etkileşim `features`'ta `"use client"`.
+- Panel sayfa standardı: `PageHeader` (sayfa nedir, ne yapılır) → `StatCards` → tek `DataTable` (filtre alanı tablodan yükselip kartların üstünü örter, satırları itmez) → satıra tıklayınca `Sheet` ile özet. Her panel sayfasının bir `loading.tsx`'i vardır (`PageSkeleton`, gerçek sayfayla aynı ölçüler). Seçili seçenek arka planı `SlidingHighlight` ile kayar. `Sheet` (`packages/ui`) sağ panel ve penceredir; telefonda ikisi de alttan açılır. Hareketler `motion-safe:` ile yazılır.
 - `packages/ui` = tasarım sistemi (garson uygulamasıyla ortak); `apps/web/src/shared/ui` = sadece web'e özgü parçalar.
 - Backend modülleri ve frontend slice'ları aynı alan dilini kullanır; sözleşme `packages/shared` Zod şemaları.
 
@@ -98,6 +99,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Menü: seçenek grupları API'si (paylaşılan `ModifierGroup` kütüphanesi + `MenuItemModifierGroup` bağlantısı, min/max seçim, `PUT /menu/items/:id/modifier-groups`, `GET /menu` ürünlerin gruplarını taşır); panel arayüzü tasarım aşamasından sonra
 - [x] Menü yönetimi paneli (web, `/dashboard/menu`): kategori/ürün ekle-düzenle-kaldır, tükendi anahtarı (iyimser), rol bazlı salt okunur görünüm, `@repo/shared/money` (kuruş biçimlendirme/ayrıştırma); `apiFetch` otomatik yenilemesi tarayıcıda doğrulandı
 - FSD notu: kod tek sayfada kullanılıyorsa o sayfanın slice'ında durur (Steiger `insignificant-slice`); ikinci kullanıcı gelince (ör. QR menü) `entities/menu`'ye çıkarılır
+- [x] Tasarım token'ları (patlıcan paleti, Ysabeau Office, mutfak süre renkleri) ve panel sayfa standardı; panel özeti menü verisinden (`entities/menu/model/menu-summary.ts`), sipariş/masa/ciro kendi modülleriyle eklenecek
 - [ ] Fotoğraf yükleme (R2, port/adapter) ve QR müşteri menüsü
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te

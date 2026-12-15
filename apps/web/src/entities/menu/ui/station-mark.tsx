@@ -1,5 +1,5 @@
 import type { Station } from "@repo/shared/menu";
-import { stationLabel } from "../model/labels";
+import { stationLabel } from "../model/station-label";
 
 const dotColor: Record<Station, string> = {
   HOT: "bg-station-hot",
