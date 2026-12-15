@@ -13,7 +13,7 @@ describe("/api/restaurants/current", () => {
   });
 
   beforeEach(async () => {
-    await resetDatabase(app);
+    await resetDatabase();
     owner = await seedOwner(app);
   });
 

@@ -1,0 +1,83 @@
+import type { INestApplication } from "@nestjs/common";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
+import { createTestApp, resetDatabase } from "./helpers";
+
+// Row-level security, checked against the real database through the API's own client
+describe("row-level security", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let a: { id: string; userId: string };
+  let b: { id: string; userId: string };
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  // Two restaurants with one owner each, created from outside the API's tenant scope
+  beforeEach(async () => {
+    await resetDatabase();
+    const system = app.get(SystemPrismaService);
+    const create = async (slug: string) => {
+      const restaurant = await system.restaurant.create({ data: { name: slug, slug } });
+      const user = await system.user.create({ data: { name: slug, email: `${slug}@example.com`, passwordHash: "x" } });
+      await system.membership.create({ data: { restaurantId: restaurant.id, userId: user.id, role: "OWNER" } });
+      return { id: restaurant.id, userId: user.id };
+    };
+    a = await create("a");
+    b = await create("b");
+  });
+
+  it("connects as a role that can't skip the policies", async () => {
+    const [role] = await prisma.$queryRaw<{ name: string; rolsuper: boolean; rolbypassrls: boolean }[]>`
+      SELECT rolname AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`;
+    expect(role).toEqual({ name: "masa_app", rolsuper: false, rolbypassrls: false });
+  });
+
+  it("shows only the current restaurant's rows", async () => {
+    const tenant = prisma.forTenant(a.id);
+    expect((await tenant.restaurant.findMany()).map((r) => r.id)).toEqual([a.id]);
+    expect((await tenant.membership.findMany()).map((m) => m.restaurantId)).toEqual([a.id]);
+  });
+
+  it("shows nothing when no restaurant is set (fails closed)", async () => {
+    expect(await prisma.restaurant.findMany()).toEqual([]);
+    expect(await prisma.membership.count()).toBe(0);
+  });
+
+  it("can't change another restaurant's rows", async () => {
+    const { count } = await prisma.forTenant(a.id).restaurant.updateMany({ where: { id: b.id }, data: { name: "hacked" } });
+    expect(count).toBe(0);
+    const untouched = await app.get(SystemPrismaService).restaurant.findUniqueOrThrow({ where: { id: b.id } });
+    expect(untouched.name).toBe("b");
+  });
+
+  it("can't write rows into another restaurant", async () => {
+    await expect(
+      prisma.forTenant(a.id).membership.create({ data: { restaurantId: b.id, userId: a.userId, role: "WAITER" } }),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("scopes interactive transactions with tenantTransaction", async () => {
+    const seen = await prisma.tenantTransaction(a.id, async (tx) => {
+      await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });
+      return tx.restaurant.findMany();
+    });
+    expect(seen.map((r) => [r.id, r.name])).toEqual([[a.id, "a2"]]);
+  });
+
+  // set_config(..., true) is transaction-local: pooled connections must not leak a tenant
+  it("keeps concurrent requests for different restaurants apart", async () => {
+    const ids = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? a.id : b.id));
+    const results = await Promise.all(ids.map((id) => prisma.forTenant(id).restaurant.findMany()));
+    results.forEach((rows, i) => expect(rows.map((r) => r.id)).toEqual([ids[i]]));
+    // And nothing is left behind on the connections afterwards
+    expect(await prisma.restaurant.findMany()).toEqual([]);
+  });
+});

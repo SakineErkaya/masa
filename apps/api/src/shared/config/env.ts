@@ -4,7 +4,9 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // Env vars are always strings; coerce "4000" -> 4000
   PORT: z.coerce.number().int().positive().default(4000),
-  DATABASE_URL: z.url(),
+  // The API never connects as the owner (DATABASE_URL, migrations only): see shared/prisma
+  APP_DATABASE_URL: z.url(),
+  SYSTEM_DATABASE_URL: z.url(),
   JWT_SECRET: z
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters (openssl rand -base64 48)"),

@@ -10,6 +10,7 @@ export class RestaurantsService {
   constructor(private readonly prisma: PrismaService) {}
 
   // Runs inside the caller's transaction (tx), so user + restaurant + membership commit together.
+  // tx must come from SystemPrismaService: the slug check has to see every restaurant.
   // forceSuffix is set by the caller's retry after a slug race lost on the unique constraint.
   async createWithOwner(
     tx: Prisma.TransactionClient,
@@ -26,12 +27,12 @@ export class RestaurantsService {
 
   // Always scoped by the restaurantId from the access token
   async findCurrent(restaurantId: string) {
-    const restaurant = await this.prisma.restaurant.findUnique({ where: { id: restaurantId }, select: publicFields });
+    const restaurant = await this.prisma.forTenant(restaurantId).restaurant.findUnique({ where: { id: restaurantId }, select: publicFields });
     if (!restaurant) throw new NotFoundException();
     return restaurant;
   }
 
   rename(restaurantId: string, name: string) {
-    return this.prisma.restaurant.update({ where: { id: restaurantId }, data: { name }, select: publicFields });
+    return this.prisma.forTenant(restaurantId).restaurant.update({ where: { id: restaurantId }, data: { name }, select: publicFields });
   }
 }

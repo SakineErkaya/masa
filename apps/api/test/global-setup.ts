@@ -1,10 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
-import { assertTestDatabase, testDatabaseUrl } from "./test-database";
+import { setupRoles } from "../prisma/setup-roles";
+import { assertTestDatabase, testDatabaseEnv } from "./test-database";
 
 // Runs once before the e2e project: create the test database and apply migrations
 export default async function setup() {
-  const testUrl = testDatabaseUrl();
+  const env = testDatabaseEnv();
+  const testUrl = env.DATABASE_URL;
   assertTestDatabase(testUrl);
   const dbName = new URL(testUrl).pathname.slice(1);
 
@@ -26,4 +28,7 @@ export default async function setup() {
     env: { ...process.env, DATABASE_URL: testUrl },
     stdio: "inherit",
   });
+
+  // The API connects as masa_app / masa_system (created by the migration), like in production
+  await setupRoles(testUrl, env);
 }

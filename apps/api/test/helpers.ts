@@ -1,10 +1,11 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { Client } from "pg";
 import request, { type Response } from "supertest";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
 import { PasswordService } from "../src/modules/identity/password.service";
-import { PrismaService } from "../src/shared/prisma/prisma.service";
+import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { assertTestDatabase } from "./test-database";
 
 export async function createTestApp(): Promise<INestApplication> {
@@ -14,21 +15,28 @@ export async function createTestApp(): Promise<INestApplication> {
   return app;
 }
 
-// Empties every app table (new tables included automatically), never the migrations table
-export async function resetDatabase(app: INestApplication): Promise<void> {
-  assertTestDatabase(process.env["DATABASE_URL"] ?? "");
-  const prisma = app.get(PrismaService);
-  const tables = await prisma.$queryRaw<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  if (tables.length === 0) return;
-  const list = tables.map((t) => `"public"."${t.tablename}"`).join(", ");
-  // Names come from pg_tables, not from user input
-  await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+// Empties every app table (new tables included automatically), never the migrations table.
+// Uses the owner connection: the API's roles may not TRUNCATE, and RLS would hide rows anyway.
+export async function resetDatabase(): Promise<void> {
+  const url = process.env["DATABASE_URL"] ?? "";
+  assertTestDatabase(url);
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ tablename: string }>(
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'",
+    );
+    if (rows.length === 0) return;
+    // Names come from pg_tables, not from user input
+    const list = rows.map((t) => `"public"."${t.tablename}"`).join(", ");
+    await client.query(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+  } finally {
+    await client.end();
+  }
 }
 
 export async function seedOwner(app: INestApplication, email = "owner@example.com", password = "secret123") {
-  const prisma = app.get(PrismaService);
+  const prisma = app.get(SystemPrismaService);
   const passwordHash = await app.get(PasswordService).hash(password);
   const restaurant = await prisma.restaurant.create({ data: { name: "Lezzet Durağı", slug: `lezzet-${Date.now()}` } });
   const user = await prisma.user.create({ data: { name: "Ali", email, passwordHash } });
@@ -52,7 +60,7 @@ export async function seedMember(
   email: string,
   password = "secret123",
 ) {
-  const prisma = app.get(PrismaService);
+  const prisma = app.get(SystemPrismaService);
   const passwordHash = await app.get(PasswordService).hash(password);
   const user = await prisma.user.create({ data: { name: role, email, passwordHash } });
   await prisma.membership.create({ data: { userId: user.id, restaurantId, role } });

@@ -10,6 +10,7 @@
     "db:generate": "prisma generate",
     "test": "vitest run --project unit",
     "test:e2e": "vitest run --project e2e",
+    "db:roles": "tsx prisma/setup-roles.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {

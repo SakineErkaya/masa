@@ -59,7 +59,10 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 
 ## Kurallar
 
-- Her tabloda `restaurantId` bulunur; sorgular her zaman buna göre filtrelenir.
+- Her tabloda `restaurantId` bulunur; sorgular her zaman buna göre filtrelenir (`User` bilerek global).
+- RLS (ikinci savunma hattı): `restaurantId` taşıyan her yeni tablo, kendi migration'ında `ENABLE ROW LEVEL SECURITY` + `CREATE POLICY tenant_isolation ... USING ("restaurantId" = app_current_restaurant_id())` ekler ve `test/rls.e2e-spec.ts`'e bir kontrol eklenir.
+- Kullanıcı adına sorgular `PrismaService.forTenant(restaurantId)` (tek sorgu) veya `tenantTransaction(restaurantId, fn)` (çok adımlı, ham SQL) ile çalışır. `SystemPrismaService` RLS'i atlar: yalnızca restoran henüz belli değilken (kayıt, giriş, refresh) kullanılır.
+- API veritabanına `masa_app` (RLS'e tabi) ve `masa_system` rolleriyle bağlanır; sahip rol (`DATABASE_URL`) yalnızca migration ve seed içindir.
 - Para tutarları kuruş cinsinden tam sayı (integer); asla float kullanılmaz.
 - Sipariş gönderimi Idempotency-Key ile tekrar edilebilir (idempotent) olmalı.
 - Gerçek zamanlı olaylar restoran bazında sıra numarası (sequence) taşır; yeniden bağlanan istemci kaçırdıklarını ister.
@@ -72,9 +75,10 @@ docker compose up -d   # PostgreSQL (5432) ve Redis (6379)
 pnpm install
 pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
 cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
+pnpm db:roles          # migration'dan sonra bir kez: masa_app/masa_system rollerine .env'deki parolaları verir
 pnpm test              # birim testleri (DB'siz, api ve web: src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
-pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel (tekrar çalıştırılabilir)
+pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü (tekrar çalıştırılabilir)
 ```
 
 Demo girişleri (yalnızca yerel; parola `demo1234`): `owner@`, `manager@`, `waiter@`, `kitchen@`, `cashier@demo.masa.app`. Seed `NODE_ENV=production` iken çalışmayı reddeder.
@@ -89,13 +93,17 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /api/health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
 - [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
-- [x] Demo verisi: `pnpm db:seed` (menü/masa verisi ilgili modüllerle eklenecek)
+- [x] Demo verisi: `pnpm db:seed` (menü dahil; masa verisi `floor` modülüyle eklenecek)
+- [x] Menü API'si (`menu`): kategori/ürün CRUD (yazma OWNER/MANAGER), arşivleme, fiyat geçmişi (`PriceHistory`, tek açık aralık), bileşik FK ile restoranlar arası bağlantı engeli
+- [ ] Menü: seçenek grupları (ModifierGroup/Modifier)
+- [ ] Menü yönetimi paneli (web) — `apiFetch` otomatik yenilemesini tarayıcıda burada doğrula
+- [ ] Fotoğraf yükleme (R2, port/adapter) ve QR müşteri menüsü
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
-- [ ] Tarayıcıdaki `apiFetch` 401 alırsa otomatik yenileme ve isteği tekrarlama (sayfada form/veri işlemleri artınca, sipariş akışından önce)
+- [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`
 - [ ] Rate limiting (Redis tabanlı; Redis'i API'ye bağlarken, canlıya çıkmadan önce şart)
 - [ ] Mutfak tableti PIN ile cihaz girişi (KDS aşamasında; token `type: "device"`)
 - [ ] Şifremi unuttum (canlıdan önce; `MailService` adapter: yerelde Mailpit, canlıda Resend)
 - [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)
-- [ ] RLS: uygulama rolü + `SET LOCAL app.restaurant_id` (Prisma extension)
+- [x] RLS: `masa_app`/`masa_system` rolleri, `Restaurant`/`Membership`/`RefreshToken` politikaları, `forTenant` Prisma extension'ı, e2e izolasyon testleri
 - [x] `apps/web` FSD yapısına geçiş (`src/_app`, `_pages`, `features`, `entities`, `shared`; rota dosyaları ince)

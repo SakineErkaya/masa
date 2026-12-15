@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { PrismaService } from "../../shared/prisma/prisma.service";
+import { SystemPrismaService } from "../../shared/prisma/system-prisma.service";
 import type { AccessTokenPayload } from "./access-token";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -29,7 +29,8 @@ function newRefreshToken(userId: string, restaurantId: string, familyId: string)
 export class TokenService {
   constructor(
     private readonly jwt: JwtService,
-    private readonly prisma: PrismaService,
+    // Refresh tokens are looked up by hash, before the restaurant is known
+    private readonly prisma: SystemPrismaService,
   ) {}
 
   signAccessToken(payload: AccessTokenPayload): Promise<string> {
