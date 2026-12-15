@@ -24,3 +24,19 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// Must match the Role enum in apps/api/prisma/schema.prisma (the API's toProfile is typed against this)
+export const roleSchema = z.enum(["OWNER", "MANAGER", "WAITER", "KITCHEN", "CASHIER"]);
+
+// Response of login, register, refresh and GET /auth/me. Tokens never appear here: they are httpOnly cookies.
+export const authProfileSchema = z.object({
+  user: z.object({ id: z.uuid(), name: z.string(), email: z.email() }),
+  restaurant: z.object({ id: z.uuid(), name: z.string() }),
+  role: roleSchema,
+});
+
+export type Role = z.infer<typeof roleSchema>;
+export type AuthProfile = z.infer<typeof authProfileSchema>;
+
+// Cookie names are part of the contract: the API sets them, the web's proxy and server code read them
+export const AUTH_COOKIES = { access: "access_token", refresh: "refresh_token" } as const;

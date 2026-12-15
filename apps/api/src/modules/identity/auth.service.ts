@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { LoginInput, RegisterInput } from "@repo/shared/auth";
+import type { AuthProfile, LoginInput, RegisterInput } from "@repo/shared/auth";
 import { isUniqueViolation } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import { MembershipsService } from "../tenancy/memberships.service";
@@ -20,7 +20,8 @@ export type Session = {
   profile: ReturnType<typeof toProfile>;
 };
 
-function toProfile(user: User, membership: Membership) {
+// Typed against the shared contract: if the API shape drifts from what the web reads, this stops compiling
+function toProfile(user: User, membership: Membership): AuthProfile {
   return {
     user: { id: user.id, name: user.name, email: user.email },
     restaurant: membership.restaurant,
