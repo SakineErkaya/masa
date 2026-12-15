@@ -18,6 +18,8 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Her anlamlı adımdan sonra Conventional Commits ile commit öner (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Commit'i Sakine onaylamadan atma.
 - Her iş dört aşamada yürür ve aşamalar başlıkla gösterilir: **1. Planla** (hedef, değişecek dosyalar, kapsam dışı, riskler) → **2. Uygula** (küçük parçalar) → **3. İncele** (diff'i oku; doğruluk, güvenlik, CLAUDE.md kuralları) → **4. Test et** (typecheck, build, test, çalışan uygulamada doğrulama; sonucu dürüstçe raporla).
 - Komut açıklamaları ve kullanıcıya sorular Türkçe.
+- Git akışı: her iş kendi dalında (`feat/...`, `fix/...`, `ci/...`), PR ile `main`'e girer. `main` korumalı: doğrudan push yok (yöneticiler dahil), CI kontrolü (`Lint, type-check, build and test`) yeşil ve dal güncel olmalı, düz geçmiş (rebase/squash). PR'ı birleştirmeden önce Sakine'ye sor.
+- Yeni paket pnpm `allowBuilds` onayı isterse önce `false` ile dene; hazır native ikiliyle çalışıyorsa izin verme (şu an yalnızca `prisma` ve `@prisma/engines` izinli).
 
 ## Teknoloji
 
@@ -70,7 +72,10 @@ pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
 cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
 pnpm test              # birim testleri (DB'siz, src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
+pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel (tekrar çalıştırılabilir)
 ```
+
+Demo girişleri (yalnızca yerel; parola `demo1234`): `owner@`, `manager@`, `waiter@`, `kitchen@`, `cashier@demo.masa.app`. Seed `NODE_ENV=production` iken çalışmayı reddeder.
 
 Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertest. E2E dosyaları sırayla çalışır; veri silen her yardımcı önce `assertTestDatabase()` çağırır. Turbo'ya bayrak verirken `pnpm turbo run test --ui=stream` kullan (`pnpm test -- --ui=...` bayrağı Vitest'e geçirir).
 
@@ -81,6 +86,8 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] `compose.yaml` ile PostgreSQL 18 ve Redis 8 (healthcheck'li)
 - [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
+- [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
+- [x] Demo verisi: `pnpm db:seed` (menü/masa verisi ilgili modüllerle eklenecek)
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [ ] Web giriş/kayıt sayfaları (auth API'sinden hemen sonra; FSD'nin ilk uygulaması)
 - [ ] Rate limiting (Redis tabanlı; Redis'i API'ye bağlarken, canlıya çıkmadan önce şart)
@@ -89,4 +96,3 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)
 - [ ] RLS: uygulama rolü + `SET LOCAL app.restaurant_id` (Prisma extension)
 - [ ] `apps/web` FSD yapısına geçiş
-- [ ] GitHub Actions: lint, typecheck, test
