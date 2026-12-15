@@ -81,6 +81,61 @@ async function seedDemoMenu(prisma: PrismaClient, restaurantId: string) {
   }
 }
 
+// Choice groups, attached to items by name. Prices are VAT included, in kuruş.
+export const DEMO_MODIFIER_GROUPS: {
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  modifiers: { name: string; priceDeltaKurus?: number }[];
+  items: string[];
+}[] = [
+  {
+    name: "Pişme derecesi",
+    minSelect: 1,
+    maxSelect: 1,
+    modifiers: [{ name: "Az pişmiş" }, { name: "Orta" }, { name: "İyi pişmiş" }],
+    items: ["Lezzet burger", "Izgara köfte"],
+  },
+  {
+    name: "Burger ekstraları",
+    minSelect: 0,
+    maxSelect: 3,
+    modifiers: [
+      { name: "Ekstra cheddar", priceDeltaKurus: 2_500 },
+      { name: "Jalapeño", priceDeltaKurus: 1_500 },
+      { name: "Ekstra köfte", priceDeltaKurus: 12_000 },
+    ],
+    items: ["Lezzet burger"],
+  },
+  {
+    name: "Şeker",
+    minSelect: 1,
+    maxSelect: 1,
+    modifiers: [{ name: "Sade" }, { name: "Az şekerli" }, { name: "Orta" }, { name: "Şekerli" }],
+    items: ["Türk kahvesi"],
+  },
+];
+
+// Separate guard from the menu's, so databases seeded before modifiers existed get them too
+async function seedDemoModifiers(prisma: PrismaClient, restaurantId: string) {
+  if ((await prisma.modifierGroup.count({ where: { restaurantId } })) > 0) return;
+  for (const [position, group] of DEMO_MODIFIER_GROUPS.entries()) {
+    const { id: groupId } = await prisma.modifierGroup.create({
+      data: { restaurantId, name: group.name, minSelect: group.minSelect, maxSelect: group.maxSelect, position },
+    });
+    await prisma.modifier.createMany({
+      data: group.modifiers.map((modifier, i) => ({ ...modifier, restaurantId, groupId, position: i })),
+    });
+    for (const name of group.items) {
+      const item = await prisma.menuItem.findFirst({ where: { restaurantId, name, archivedAt: null } });
+      // Renamed or removed locally: skip rather than fail the seed
+      if (!item) continue;
+      const position = await prisma.menuItemModifierGroup.count({ where: { menuItemId: item.id } });
+      await prisma.menuItemModifierGroup.create({ data: { restaurantId, menuItemId: item.id, groupId, position } });
+    }
+  }
+}
+
 // Idempotent: upserts on unique keys, and `update: {}` keeps local edits on re-runs
 export async function seedDemo(prisma: PrismaClient) {
   const restaurant = await prisma.restaurant.upsert({
@@ -104,6 +159,7 @@ export async function seedDemo(prisma: PrismaClient) {
   }
 
   await seedDemoMenu(prisma, restaurant.id);
+  await seedDemoModifiers(prisma, restaurant.id);
 
   return { restaurant, staffCount: DEMO_STAFF.length };
 }

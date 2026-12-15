@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import type { CreateCategoryInput, UpdateCategoryInput } from "@repo/shared/menu";
 import { isNotFound } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { modifierGroupFields } from "./modifiers.service";
 
 export const categoryFields = { id: true, name: true, position: true } as const;
 export const menuItemFields = {
@@ -27,17 +28,34 @@ const byPosition = [{ position: "asc" }, { createdAt: "asc" }] as const;
 export class MenuService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // The whole active menu in one query: categories with their items
+  // The whole active menu in one call: categories, their items, and each item's choice groups
   async getMenu(restaurantId: string) {
     const categories = await this.prisma.forTenant(restaurantId).category.findMany({
       where: { restaurantId, archivedAt: null },
       orderBy: [...byPosition],
       select: {
         ...categoryFields,
-        items: { where: { archivedAt: null }, orderBy: [...byPosition], select: menuItemFields },
+        items: {
+          where: { archivedAt: null },
+          orderBy: [...byPosition],
+          select: {
+            ...menuItemFields,
+            // Archived groups are unlinked when archived, so every link here is live
+            modifierGroups: { orderBy: { position: "asc" }, select: { group: { select: modifierGroupFields } } },
+          },
+        },
       },
     });
-    return { categories };
+    // Flatten the join table away: clients see item.modifierGroups as plain groups
+    return {
+      categories: categories.map((category) => ({
+        ...category,
+        items: category.items.map(({ modifierGroups, ...item }) => ({
+          ...item,
+          modifierGroups: modifierGroups.map((link) => link.group),
+        })),
+      })),
+    };
   }
 
   async createCategory(restaurantId: string, input: CreateCategoryInput) {

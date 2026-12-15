@@ -1,15 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CreateMenuItemInput, UpdateMenuItemInput } from "@repo/shared/menu";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { validationError } from "../../shared/validation/validation-error";
 import { menuItemFields } from "./menu.service";
 
 type Tx = Prisma.TransactionClient;
 
 // Same body shape as ZodValidationPipe errors, so the form can show it under the field
-function unknownCategory(): BadRequestException {
-  return new BadRequestException({ message: "Validation failed", errors: { categoryId: ["Kategori bulunamadı"] } });
-}
+const unknownCategory = () => validationError({ categoryId: ["Kategori bulunamadı"] });
 
 async function assertActiveCategory(tx: Tx, restaurantId: string, categoryId: string) {
   const found = await tx.category.findFirst({ where: { id: categoryId, restaurantId, archivedAt: null }, select: { id: true } });
