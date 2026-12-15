@@ -29,7 +29,7 @@ describe("demo seed", () => {
 
   it.each(DEMO_STAFF)("lets $email log in as $role", async ({ email, role }) => {
     const res = await request(app.getHttpServer())
-      .post("/auth/login")
+      .post("/api/auth/login")
       .send({ email, password: DEMO_PASSWORD })
       .expect(200);
     expect(res.body.role).toBe(role);

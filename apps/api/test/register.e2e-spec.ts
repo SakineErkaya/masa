@@ -8,7 +8,7 @@ describe("POST /auth/register", () => {
   let app: INestApplication;
   const register = (overrides: Record<string, string> = {}) =>
     request(app.getHttpServer())
-      .post("/auth/register")
+      .post("/api/auth/register")
       .send({ name: "Ayşe", email: "ayse@example.com", password: "secret123", restaurantName: "Lezzet Durağı", ...overrides });
 
   beforeAll(async () => {
@@ -32,7 +32,7 @@ describe("POST /auth/register", () => {
     });
 
     const access = getCookie(res, "access_token");
-    const me = await request(app.getHttpServer()).get("/auth/me").set("Cookie", `access_token=${access?.value}`).expect(200);
+    const me = await request(app.getHttpServer()).get("/api/auth/me").set("Cookie", `access_token=${access?.value}`).expect(200);
     expect(me.body.restaurant.id).toBe(res.body.restaurant.id);
 
     const restaurant = await app.get(PrismaService).restaurant.findUniqueOrThrow({ where: { id: res.body.restaurant.id } });

@@ -9,7 +9,7 @@ describe("auth", () => {
   let owner: Awaited<ReturnType<typeof seedOwner>>;
   const http = () => request(app.getHttpServer());
   const login = (email = owner.email, password = owner.password) =>
-    http().post("/auth/login").send({ email, password });
+    http().post("/api/auth/login").send({ email, password });
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -38,7 +38,7 @@ describe("auth", () => {
       expect(access?.raw).toMatch(/HttpOnly/);
       expect(access?.raw).toMatch(/SameSite=Lax/);
       expect(access?.raw).toMatch(/Path=\/(;|$)/);
-      expect(refresh?.raw).toMatch(/Path=\/auth/);
+      expect(refresh?.raw).toMatch(/Path=\/api\/auth(;|$)/);
       expect(JSON.stringify(res.body)).not.toContain(access?.value);
     });
 
@@ -65,12 +65,12 @@ describe("auth", () => {
 
   describe("GET /auth/me", () => {
     it("returns 401 without a cookie", async () => {
-      await http().get("/auth/me").expect(401);
+      await http().get("/api/auth/me").expect(401);
     });
 
     it("returns the profile with a valid access cookie", async () => {
       const access = getCookie(await login(), "access_token");
-      const res = await http().get("/auth/me").set("Cookie", `access_token=${access?.value}`).expect(200);
+      const res = await http().get("/api/auth/me").set("Cookie", `access_token=${access?.value}`).expect(200);
       expect(res.body.role).toBe("OWNER");
     });
 
@@ -82,13 +82,13 @@ describe("auth", () => {
         restaurantId: owner.restaurant.id,
         role: "OWNER",
       })}.`;
-      await http().get("/auth/me").set("Cookie", `access_token=${forged}`).expect(401);
+      await http().get("/api/auth/me").set("Cookie", `access_token=${forged}`).expect(401);
     });
   });
 
   describe("POST /auth/refresh", () => {
     const refresh = (token: string | undefined) =>
-      http().post("/auth/refresh").set("Cookie", `refresh_token=${token}`);
+      http().post("/api/auth/refresh").set("Cookie", `refresh_token=${token}`);
 
     it("rotates: returns a new refresh token and a new access token", async () => {
       const first = getCookie(await login(), "refresh_token");
@@ -108,7 +108,7 @@ describe("auth", () => {
     });
 
     it("returns 401 without a cookie or with an unknown token", async () => {
-      await http().post("/auth/refresh").expect(401);
+      await http().post("/api/auth/refresh").expect(401);
       await refresh("made-up-token").expect(401);
     });
   });
@@ -116,15 +116,15 @@ describe("auth", () => {
   describe("POST /auth/logout", () => {
     it("clears cookies and revokes the session", async () => {
       const token = getCookie(await login(), "refresh_token");
-      const res = await http().post("/auth/logout").set("Cookie", `refresh_token=${token?.value}`).expect(204);
+      const res = await http().post("/api/auth/logout").set("Cookie", `refresh_token=${token?.value}`).expect(204);
 
       expect(getCookie(res, "access_token")?.raw).toMatch(/Expires=Thu, 01 Jan 1970/);
-      expect(getCookie(res, "refresh_token")?.raw).toMatch(/Path=\/auth/);
-      await http().post("/auth/refresh").set("Cookie", `refresh_token=${token?.value}`).expect(401);
+      expect(getCookie(res, "refresh_token")?.raw).toMatch(/Path=\/api\/auth(;|$)/);
+      await http().post("/api/auth/refresh").set("Cookie", `refresh_token=${token?.value}`).expect(401);
     });
 
     it("succeeds even without a session", async () => {
-      await http().post("/auth/logout").expect(204);
+      await http().post("/api/auth/logout").expect(204);
     });
   });
 });

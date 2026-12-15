@@ -3,8 +3,8 @@ import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS } from "./token.service"
 
 export const ACCESS_COOKIE = "access_token";
 export const REFRESH_COOKIE = "refresh_token";
-// The refresh token is only sent to /auth/*, not with every API request
-const REFRESH_PATH = "/auth";
+// The refresh token is only sent to /api/auth/*, not with every API request (prefix set in app.setup.ts)
+const REFRESH_PATH = "/api/auth";
 
 function base(secure: boolean): CookieOptions {
   // httpOnly: invisible to JS (XSS); Lax: not sent on cross-site POSTs (CSRF); Secure in production only

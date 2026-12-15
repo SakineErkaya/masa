@@ -22,6 +22,6 @@ describe("GET /health", () => {
   });
 
   it("reports the database as up", async () => {
-    await request(app.getHttpServer()).get("/health").expect(200, { status: "ok", db: "up" });
+    await request(app.getHttpServer()).get("/api/health").expect(200, { status: "ok", db: "up" });
   });
 });
