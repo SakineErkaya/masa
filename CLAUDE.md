@@ -20,6 +20,8 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Komut açıklamaları ve kullanıcıya sorular Türkçe.
 - Git akışı: her iş kendi dalında (`feat/...`, `fix/...`, `ci/...`), PR ile `main`'e girer. `main` korumalı: doğrudan push yok (yöneticiler dahil), CI kontrolü (`Lint, type-check, build and test`) yeşil ve dal güncel olmalı, düz geçmiş (rebase/squash). PR'ı birleştirmeden önce Sakine'ye sor.
 - Yeni paket pnpm `allowBuilds` onayı isterse önce `false` ile dene; hazır native ikiliyle çalışıyorsa izin verme (şu an yalnızca `prisma` ve `@prisma/engines` izinli).
+- pnpm 1 günden yeni sürümleri kurmaz (`minimumReleaseAge`). `minimumReleaseAgeExclude`'a istisna ekleme; politikaya uyan bir önceki sürümü sabitle.
+- shadcn bileşeni eklemek: `cd packages/ui && pnpm exec shadcn add <ad> -c ../../apps/web` (dosya `packages/ui/src/components`'e gider; CLI lockfile'da sabit).
 
 ## Teknoloji
 
@@ -27,7 +29,7 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - `apps/web`: Next.js (App Router) — müşteri QR menüsü, mutfak ekranı, kasa, yönetim paneli (rota grupları)
 - `apps/api`: NestJS — REST + Socket.IO, BullMQ işçileri (henüz eklenmedi)
 - `apps/waiter`: Expo / React Native garson uygulaması (sonra)
-- `packages/shared`: Zod şemaları ve ortak tipler; `packages/ui`: tasarım sistemi
+- `packages/shared`: Zod şemaları ve ortak tipler; `packages/ui`: tasarım sistemi (Tailwind v4 + shadcn/ui `base-nova` stili, Base UI temelli; token'lar `src/styles/globals.css`'te)
 - PostgreSQL 18 + Prisma (RLS ile çok kiracılı yapı), Redis 8
 - Ödeme: iyzico sandbox; dosyalar: Cloudflare R2
 - Test: Vitest, Supertest, Playwright; CI: GitHub Actions
