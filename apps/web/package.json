@@ -7,8 +7,9 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint --max-warnings 0",
-    "check-types": "next typegen && tsc --noEmit"
+    "lint": "eslint --max-warnings 0 && steiger ./src",
+    "check-types": "next typegen && tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@repo/shared": "workspace:*",
@@ -20,6 +21,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@feature-sliced/steiger-plugin": "0.8.2",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
@@ -27,6 +29,8 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "eslint": "10.9.1",
-    "typescript": "7.0.2"
+    "steiger": "0.10.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

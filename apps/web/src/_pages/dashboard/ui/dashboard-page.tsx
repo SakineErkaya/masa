@@ -1,6 +1,7 @@
-import { Card, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import type { Metadata } from "next";
 import { requireSession } from "@/entities/session/index.server";
+import { LogoutButton } from "@/features/auth";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -15,6 +16,9 @@ export async function DashboardPage() {
           <CardDescription>
             {session.restaurant.name} · {session.role}
           </CardDescription>
+          <CardAction>
+            <LogoutButton />
+          </CardAction>
         </CardHeader>
       </Card>
     </main>
