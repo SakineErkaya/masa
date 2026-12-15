@@ -61,6 +61,6 @@ export async function seedMember(
 
 // Logs in and returns a Cookie header value carrying the access token
 export async function loginCookie(app: INestApplication, email: string, password = "secret123") {
-  const res = await request(app.getHttpServer()).post("/auth/login").send({ email, password }).expect(200);
+  const res = await request(app.getHttpServer()).post("/api/auth/login").send({ email, password }).expect(200);
   return `access_token=${getCookie(res, "access_token")?.value}`;
 }

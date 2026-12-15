@@ -84,7 +84,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Geliştirme ortamı (Node 26, pnpm, Docker/OrbStack, SSH)
 - [x] Turborepo iskeleti, örnek docs uygulaması silindi, GitHub'a gönderildi
 - [x] `compose.yaml` ile PostgreSQL 18 ve Redis 8 (healthcheck'li)
-- [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /health` (DB kontrolü, 503)
+- [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /api/health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
 - [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
 - [x] Demo verisi: `pnpm db:seed` (menü/masa verisi ilgili modüllerle eklenecek)
