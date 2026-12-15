@@ -72,7 +72,7 @@ docker compose up -d   # PostgreSQL (5432) ve Redis (6379)
 pnpm install
 pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
 cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
-pnpm test              # birim testleri (DB'siz, src/**/*.spec.ts)
+pnpm test              # birim testleri (DB'siz, api ve web: src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
 pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel (tekrar çalıştırılabilir)
 ```
@@ -91,10 +91,11 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
 - [x] Demo verisi: `pnpm db:seed` (menü/masa verisi ilgili modüllerle eklenecek)
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
-- [ ] Web giriş/kayıt sayfaları (auth API'sinden hemen sonra; FSD'nin ilk uygulaması)
+- [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
+- [ ] Tarayıcıdaki `apiFetch` 401 alırsa otomatik yenileme ve isteği tekrarlama (sayfada form/veri işlemleri artınca, sipariş akışından önce)
 - [ ] Rate limiting (Redis tabanlı; Redis'i API'ye bağlarken, canlıya çıkmadan önce şart)
 - [ ] Mutfak tableti PIN ile cihaz girişi (KDS aşamasında; token `type: "device"`)
 - [ ] Şifremi unuttum (canlıdan önce; `MailService` adapter: yerelde Mailpit, canlıda Resend)
 - [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)
 - [ ] RLS: uygulama rolü + `SET LOCAL app.restaurant_id` (Prisma extension)
-- [ ] `apps/web` FSD yapısına geçiş
+- [x] `apps/web` FSD yapısına geçiş (`src/_app`, `_pages`, `features`, `entities`, `shared`; rota dosyaları ince)
