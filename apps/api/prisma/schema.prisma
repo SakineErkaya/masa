@@ -27,11 +27,14 @@ model Restaurant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships   Membership[]
-  refreshTokens RefreshToken[]
-  categories    Category[]
-  menuItems     MenuItem[]
-  priceHistory  PriceHistory[]
+  memberships        Membership[]
+  refreshTokens      RefreshToken[]
+  categories         Category[]
+  menuItems          MenuItem[]
+  priceHistory       PriceHistory[]
+  modifierGroups     ModifierGroup[]
+  modifiers          Modifier[]
+  itemModifierGroups MenuItemModifierGroup[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -147,11 +150,12 @@ model MenuItem {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant     Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // Composite key: the category must belong to the same restaurant. Foreign key checks
   // bypass RLS, so a plain categoryId could point at another restaurant's category.
-  category     Category       @relation(fields: [categoryId, restaurantId], references: [id, restaurantId])
-  priceHistory PriceHistory[]
+  category       Category                @relation(fields: [categoryId, restaurantId], references: [id, restaurantId])
+  priceHistory   PriceHistory[]
+  modifierGroups MenuItemModifierGroup[]
 
   @@unique([id, restaurantId])
   @@index([restaurantId, categoryId, position])
@@ -171,4 +175,62 @@ model PriceHistory {
   menuItem   MenuItem   @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
 
   @@index([restaurantId, menuItemId, validFrom])
+}
+
+// A reusable set of choices ("Pişme derecesi", "Ekstralar"), defined once and attached to
+// many items, so a price change is made in one place (same model as Toast/Square).
+// minSelect >= 1 makes the group required; checks live in the migration.
+model ModifierGroup {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  name         String
+  minSelect    Int       @default(0)
+  maxSelect    Int       @default(1)
+  position     Int       @default(0)
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  restaurant Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  modifiers  Modifier[]
+  items      MenuItemModifierGroup[]
+
+  @@unique([id, restaurantId])
+  @@index([restaurantId, position])
+}
+
+// One choice in a group. The price is added to the item's (VAT included, kuruş, >= 0)
+// and taxed at the item's VAT rate.
+model Modifier {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  restaurantId    String    @db.Uuid
+  groupId         String    @db.Uuid
+  name            String
+  priceDeltaKurus Int       @default(0)
+  isAvailable     Boolean   @default(true)
+  position        Int       @default(0)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  // Composite key: the group must belong to the same restaurant (FK checks bypass RLS)
+  group      ModifierGroup @relation(fields: [groupId, restaurantId], references: [id, restaurantId])
+
+  @@index([restaurantId, groupId, position])
+}
+
+// Which groups an item offers, in display order. Both sides are tenant-checked by composite keys.
+model MenuItemModifierGroup {
+  restaurantId String @db.Uuid
+  menuItemId   String @db.Uuid
+  groupId      String @db.Uuid
+  position     Int    @default(0)
+
+  restaurant Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem      @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  group      ModifierGroup @relation(fields: [groupId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+
+  @@id([menuItemId, groupId])
+  @@index([restaurantId, groupId])
 }

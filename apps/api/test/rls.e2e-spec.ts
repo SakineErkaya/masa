@@ -92,6 +92,42 @@ describe("row-level security", () => {
     ).rejects.toThrow(/Foreign key constraint/);
   });
 
+  it("isolates the modifier tables", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const restaurant of [a, b]) {
+      const category = await system.category.create({ data: { restaurantId: restaurant.id, name: "c" } });
+      const item = await system.menuItem.create({
+        data: { restaurantId: restaurant.id, categoryId: category.id, name: "i", priceKurus: 100, vatRate: 10, station: "HOT" },
+      });
+      const group = await system.modifierGroup.create({ data: { restaurantId: restaurant.id, name: "g" } });
+      await system.modifier.create({ data: { restaurantId: restaurant.id, groupId: group.id, name: "m" } });
+      await system.menuItemModifierGroup.create({
+        data: { restaurantId: restaurant.id, menuItemId: item.id, groupId: group.id },
+      });
+    }
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [
+      await tenant.modifierGroup.findMany(),
+      await tenant.modifier.findMany(),
+      await tenant.menuItemModifierGroup.findMany(),
+    ]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
+  });
+
+  // Same composite-key guard on the join table: an item can't offer another restaurant's group
+  it("won't attach another restaurant's modifier group to an item", async () => {
+    const system = app.get(SystemPrismaService);
+    const category = await system.category.create({ data: { restaurantId: a.id, name: "c" } });
+    const itemOfA = await system.menuItem.create({
+      data: { restaurantId: a.id, categoryId: category.id, name: "i", priceKurus: 100, vatRate: 10, station: "HOT" },
+    });
+    const groupOfB = await system.modifierGroup.create({ data: { restaurantId: b.id, name: "g" } });
+    await expect(
+      system.menuItemModifierGroup.create({ data: { restaurantId: a.id, menuItemId: itemOfA.id, groupId: groupOfB.id } }),
+    ).rejects.toThrow(/Foreign key constraint/);
+  });
+
   it("scopes interactive transactions with tenantTransaction", async () => {
     const seen = await prisma.tenantTransaction(a.id, async (tx) => {
       await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });
