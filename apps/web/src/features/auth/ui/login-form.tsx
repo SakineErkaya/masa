@@ -4,9 +4,8 @@ import { loginSchema } from "@repo/shared/auth";
 import { Button } from "@repo/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useActionState } from "react";
-import { FormField } from "@/shared/ui";
+import { FormError, FormField } from "@/shared/ui";
 import { type AuthFormState, initialAuthFormState, submitAuthForm } from "../model/submit-auth-form";
-import { FormError } from "./form-error";
 
 // `next` is already sanitized by the page (safeRedirectPath)
 export function LoginForm({ next }: { next: string }) {

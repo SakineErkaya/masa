@@ -16,6 +16,10 @@
 @source "../**/*.{ts,tsx}";
 
 @theme inline {
+  /* Kitchen stations (always shown with a text label too, never color alone) */
+  --color-station-hot: var(--station-hot);
+  --color-station-cold: var(--station-cold);
+  --color-station-bar: var(--station-bar);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -59,6 +63,9 @@
 }
 
 :root {
+  --station-hot: oklch(0.6 0.2 32);
+  --station-cold: oklch(0.58 0.13 235);
+  --station-bar: oklch(0.68 0.15 70);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -94,6 +101,9 @@
 }
 
 .dark {
+  --station-hot: oklch(0.7 0.18 32);
+  --station-cold: oklch(0.7 0.12 235);
+  --station-bar: oklch(0.78 0.14 70);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
