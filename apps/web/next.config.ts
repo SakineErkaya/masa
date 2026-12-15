@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL ?? "http://localhost:4000";
 
 const nextConfig: NextConfig = {
+  // @repo/ui ships raw .tsx (no build step); let Next compile it
+  transpilePackages: ["@repo/ui"],
   async rewrites() {
     // Browser talks only to this origin; /api/* is forwarded to the API.
     // Same origin means first-party cookies and no CORS. Next's own route
