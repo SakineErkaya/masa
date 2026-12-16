@@ -8,12 +8,12 @@ import { SheetBody, SheetFooter } from "@repo/ui/components/sheet";
 import { Textarea } from "@repo/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { stationLabel } from "@/entities/menu";
+import { allergenLabel, stationLabel } from "@/entities/menu";
 import { ApiError } from "@/shared/api";
 import { ChoiceGroup, FormError, FormField } from "@/shared/ui";
 import { menuApi } from "../api/menu-api";
 import { emptyItemForm, itemToForm, toItemInput, type FieldErrors, type ItemFormValues } from "../model/item-form";
-import { allergenLabel, vatRates } from "../model/labels";
+import { vatRates } from "../model/vat-rates";
 
 const stationOptions = (["HOT", "COLD", "BAR"] as const).map((value) => ({ value, label: stationLabel[value] }));
 const vatOptions = vatRates.map((value) => ({ value, label: `%${value}` }));

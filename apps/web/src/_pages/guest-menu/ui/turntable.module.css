@@ -1,0 +1,200 @@
+/*
+ * Where everything sits on the turntable. Two numbers drive it:
+ *   --pos  how far the wheel has turned, in dishes (written by useTurntable)
+ *   --i    a plate's own place on the wheel (written by React)
+ * Their difference, --o, is 0 for the plate in front and 1 for the next one.
+ */
+.screen {
+  /* The plate takes what is left after the header, the text and the dock, so they can't collide */
+  --header: 2.75rem;
+  --text: 14rem;
+  --dock: 13rem;
+  --size: min(64vw, 19rem, max(6.5rem, 100dvh - var(--header) - var(--text) - var(--dock) - 2.75rem));
+  --radius-wheel: max(calc(var(--size) * 2.05), 90vw);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  /* clip, not hidden: a hidden overflow can still be scrolled by focus or scripts, and the huge
+     wheel would let the whole page slide away */
+  overflow: clip;
+  color: #fff;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen {
+    transition: background-color 500ms ease-out;
+  }
+}
+
+/* The turntable and the overview share this space */
+.area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.stage {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  min-height: 0;
+  cursor: grab;
+  /* Sideways drags turn the wheel; pinch zoom keeps working */
+  touch-action: pan-y pinch-zoom;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.stage:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+}
+
+/* Names sit right above the plate, whatever is left over stays above them */
+.text {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+.dish {
+  --o: calc(var(--i) - var(--pos, 0));
+  --away: max(var(--o), -1 * var(--o));
+  position: absolute;
+  inset: auto 1.375rem 1.5rem;
+  pointer-events: none;
+}
+/* Each word travels a little further than the one before it */
+.word {
+  display: inline-block;
+  margin-right: 0.2em;
+  opacity: calc(1 - var(--away) * 1.9);
+  transform: translateX(calc(var(--o) * (55cqw + var(--j) * 28cqw)));
+}
+.facts {
+  opacity: calc(1 - var(--away) * 3.2);
+}
+
+.slot {
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  /* On a tall phone part of the spare height goes below the plate, so the group isn't bottom-heavy */
+  margin: 0 auto max(1.25rem, (100dvh - 50rem) * 0.4);
+}
+/* A soft light on the table behind the plate; it fades out before it reaches the text */
+.slot::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(closest-side, #ffffff2e, #fff0);
+}
+
+/* The wheel itself, much larger than the screen: its rim carries one tick per 2.4 degrees */
+.disc {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  width: calc(var(--radius-wheel) * 2);
+  height: calc(var(--radius-wheel) * 2);
+  margin-left: calc(var(--radius-wheel) * -1);
+  border-radius: 50%;
+  background: #0000002e;
+  box-shadow: inset 0 0 0 1.5px #ffffff73;
+  transform: rotate(calc(var(--pos, 0) * -24deg));
+}
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -0.1deg, #ffffffb3 0 0.2deg, #fff0 0.2deg 2.4deg);
+  mask: radial-gradient(closest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px));
+}
+
+/* Plates ride the rim, 24 degrees apart: sin gives the way sideways, cos the way down */
+.plate {
+  --o: calc(var(--i) - var(--pos, 0));
+  --away: max(var(--o), -1 * var(--o));
+  --angle: calc(var(--o) * 24deg);
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 1.25rem 2.5rem #0006;
+  transform: translate(
+      calc(sin(var(--angle)) * var(--radius-wheel)),
+      calc((1 - cos(var(--angle))) * var(--radius-wheel))
+    )
+    rotate(calc(var(--o) * 64deg)) scale(calc(1 - min(var(--away), 1) * 0.36));
+  will-change: transform;
+}
+
+.dock {
+  position: relative;
+  flex: none;
+  /* Above the wheel, which reaches down behind it */
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  /* Fixed, so the loading screen and the overview have the same dock and nothing jumps */
+  height: calc(var(--dock) + env(safe-area-inset-bottom));
+  padding: 0 0.875rem calc(1rem + env(safe-area-inset-bottom));
+}
+
+/* A short screen: no room for the row of small plates (hidden in MenuDock), the big one shrinks */
+@media (max-height: 43rem) {
+  .screen {
+    --text: 12rem;
+    --dock: 8.25rem;
+  }
+  .dish {
+    bottom: 1rem;
+  }
+}
+
+/* On a wide screen the rim is huge; thinner ticks keep it delicate */
+@media (min-width: 48rem) {
+  .disc::after {
+    background: repeating-conic-gradient(from -0.05deg, #ffffffb3 0 0.1deg, #fff0 0.1deg 2.4deg);
+  }
+}
+
+/* A phone held sideways: the name moves next to the plate */
+@media (max-height: 31rem) and (orientation: landscape) {
+  .screen {
+    --size: 50dvh;
+    --dock: 5rem;
+    --radius-wheel: calc(var(--size) * 2.05);
+  }
+  .stage {
+    flex-direction: row;
+    align-items: center;
+  }
+  .text {
+    align-self: stretch;
+    margin-inline: 0;
+  }
+  .slot {
+    margin: 0 18vw 0 12vw;
+  }
+  /* The second plate away would roll over the name and the categories */
+  .plate {
+    opacity: calc(3 - var(--away) * 2);
+  }
+  .dock {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding-bottom: 0.5rem;
+  }
+}

@@ -14,3 +14,9 @@ export async function serverApiFetch<S extends z.ZodType>(path: string, schema: 
   // Per-user data: never cache across requests
   return request(`${API_URL}/api${path}`, schema, { ...init, headers, cache: "no-store" });
 }
+
+// For pages open to guests: no cookie is read or sent, so staff see exactly what a guest sees
+export function publicApiFetch<S extends z.ZodType>(path: string, schema: S) {
+  // Not cached: a dish marked sold out must show as sold out to the next guest right away
+  return request(`${API_URL}/api${path}`, schema, { cache: "no-store" });
+}

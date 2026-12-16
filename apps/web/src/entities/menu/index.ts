@@ -1,4 +1,5 @@
 // Public API of the menu entity: what more than one page needs to show about the menu
+export { allergenLabel, allergenNames } from "./model/allergens";
 export { menuHref, parseMenuLink, type MenuLink } from "./model/menu-link";
 export {
   missingAllergens,

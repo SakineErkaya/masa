@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allergenNames } from "./labels";
+import { allergenNames } from "./allergens";
 
 describe("allergenNames", () => {
   it("lists allergens in the official order, not the stored one", () => {
