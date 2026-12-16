@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { StorageModule } from "../../shared/storage/storage.module";
 import { MenuItemsService } from "./menu-items.service";
 import { MenuController } from "./menu.controller";
 import { MenuService } from "./menu.service";
@@ -8,6 +9,7 @@ import { ModifiersService } from "./modifiers.service";
 // CRUD module (controller -> service -> Prisma). Exports MenuService for the ordering
 // module later, which must not read menu tables directly.
 @Module({
+  imports: [StorageModule],
   controllers: [MenuController, ModifiersController],
   providers: [MenuService, MenuItemsService, ModifiersService],
   exports: [MenuService],

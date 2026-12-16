@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { validateEnv } from "./env";
+
+const base = {
+  APP_DATABASE_URL: "postgresql://app@localhost/masa",
+  SYSTEM_DATABASE_URL: "postgresql://system@localhost/masa",
+  JWT_SECRET: "x".repeat(32),
+};
+const r2 = {
+  STORAGE_DRIVER: "r2",
+  R2_ACCOUNT_ID: "account",
+  R2_ACCESS_KEY_ID: "key",
+  R2_SECRET_ACCESS_KEY: "secret",
+  R2_BUCKET: "masa",
+  R2_PUBLIC_URL: "https://images.example.com",
+};
+
+describe("validateEnv storage settings", () => {
+  it("uses the disk when nothing is set", () => {
+    expect(validateEnv(base).STORAGE_DRIVER).toBe("disk");
+  });
+
+  it("names the missing R2 variable", () => {
+    expect(() => validateEnv({ ...base, ...r2, R2_BUCKET: undefined })).toThrow("R2_BUCKET");
+  });
+
+  it("refuses the disk in production, where files would be lost on every deploy", () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: "production" })).toThrow("STORAGE_DRIVER");
+    expect(validateEnv({ ...base, ...r2, NODE_ENV: "production" }).STORAGE_DRIVER).toBe("r2");
+  });
+});
