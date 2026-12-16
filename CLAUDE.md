@@ -17,6 +17,7 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 - Önemli mimari kararlarda alternatifleri ve seçilen yolun gerekçesini söyle.
 - Her anlamlı adımdan sonra Conventional Commits ile commit öner (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Commit'i Sakine onaylamadan atma.
 - Her iş dört aşamada yürür ve aşamalar başlıkla gösterilir: **1. Planla** (hedef, değişecek dosyalar, kapsam dışı, riskler) → **2. Uygula** (küçük parçalar) → **3. İncele** (diff'i oku; doğruluk, güvenlik, CLAUDE.md kuralları) → **4. Test et** (typecheck, build, test, çalışan uygulamada doğrulama; sonucu dürüstçe raporla).
+- **Kalıcı kayıt (her işte, hatırlatılmadan):** verilen her önemli kararı, gerekçesini ve elenen seçenekleri aynı gün `docs/decisions.md`'ye yaz. "Sonra yapılacak" denen her işi, bilinen her sınırı ve riski aynı gün `docs/open-work.md`'ye yaz; biteni sil. Yeni bir aşamaya başlarken `open-work.md`'yi oku. Depo herkese açık: iki dosyaya da kişisel bilgi, gizli anahtar yazma.
 - Komut açıklamaları ve kullanıcıya sorular Türkçe.
 - Git akışı: her iş kendi dalında (`feat/...`, `fix/...`, `ci/...`), PR ile `main`'e girer. `main` korumalı: doğrudan push yok (yöneticiler dahil), CI kontrolü (`Lint, type-check, build and test`) yeşil ve dal güncel olmalı, düz geçmiş (rebase/squash). PR'ı birleştirmeden önce Sakine'ye sor.
 - Yeni paket pnpm `allowBuilds` onayı isterse önce `false` ile dene; hazır native ikiliyle çalışıyorsa izin verme (şu an yalnızca `prisma` ve `@prisma/engines` izinli).
@@ -80,7 +81,7 @@ cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliği
 pnpm db:roles          # migration'dan sonra bir kez: masa_app/masa_system rollerine .env'deki parolaları verir
 pnpm test              # birim testleri (DB'siz, api ve web: src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
-pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu + 11 ürün fotoğrafı (tekrar çalıştırılabilir)
+pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu + 11 ürün fotoğrafı + 10 masa (tekrar çalıştırılabilir)
 ```
 
 Demo girişleri (yalnızca yerel; parola `demo1234`): `owner@`, `manager@`, `waiter@`, `kitchen@`, `cashier@demo.masa.app`. Seed `NODE_ENV=production` iken çalışmayı reddeder.
@@ -95,7 +96,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /api/health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
 - [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
-- [x] Demo verisi: `pnpm db:seed` (menü dahil; masa verisi `floor` modülüyle eklenecek)
+- [x] Demo verisi: `pnpm db:seed` (menü ve masalar dahil)
 - [x] Menü API'si (`menu`): kategori/ürün CRUD (yazma OWNER/MANAGER), arşivleme, fiyat geçmişi (`PriceHistory`, tek açık aralık), bileşik FK ile restoranlar arası bağlantı engeli
 - [x] Menü: seçenek grupları API'si (paylaşılan `ModifierGroup` kütüphanesi + `MenuItemModifierGroup` bağlantısı, min/max seçim, `PUT /menu/items/:id/modifier-groups`, `GET /menu` ürünlerin gruplarını taşır); panel arayüzü tasarım aşamasından sonra
 - [x] Menü yönetimi paneli (web, `/dashboard/menu`): kategori/ürün ekle-düzenle-kaldır, tükendi anahtarı (iyimser), rol bazlı salt okunur görünüm, `@repo/shared/money` (kuruş biçimlendirme/ayrıştırma); `apiFetch` otomatik yenilemesi tarayıcıda doğrulandı
@@ -103,7 +104,11 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Tasarım token'ları (patlıcan paleti, Ysabeau Office, mutfak süre renkleri) ve panel sayfa standardı; panel özeti menü verisinden (`entities/menu/model/menu-summary.ts`), panelde ciro ve haftalık satış grafikleri şimdilik örnek veriyle (`_pages/dashboard/model/sample-sales.ts`, ekranda "Örnek veri" etiketli), sipariş/raporlama modülü gelince gerçek veriye bağlanacak
 - [x] Ürün fotoğrafı: `shared/storage` `ImageStorage` portu (yerelde disk `apps/api/uploads`, canlıda R2, e2e'de bellek; seçim `STORAGE_DRIVER`, canlıda `disk` reddedilir), `sharp` ile 1120/240 px kare WebP, `PUT`/`DELETE /menu/items/:id/image`, panelde `PhotoEditor`. Gerçek R2 ve Vercel üzerinden yükleme henüz denenmedi
 - [x] Misafir menüsü API'si: `GET /public/restaurants/:slug/menu` (girişsiz, `publicMenuSchema`)
-- [ ] QR müşteri menüsü ekranı, `/m/<slug>` (onaylı "Döner Tabla" yönü; prototip `docs/prototypes/doner-tabla`)
+- [x] QR müşteri menüsü: `/m/<slug>` (`_pages/guest-menu`; prototip `docs/prototypes/doner-tabla`). Tabla: GSAP tek bir sayıyı (`--pos`) canlandırır, tabakların yerini CSS hesaplar (`turntable.module.css`), kurallar `model/wheel.ts`'te; 6'dan az üründe tabla uçlarda durur. Sofra (kuşbakışı tüm menü), ürün ayrıntısı ve seçenekler (`model/choices.ts`), "Listem" (`model/guest-list.ts`; telefonda 12 saat saklanır, fiyat saklanmaz, güncel menüden hesaplanır). Garson çağırma henüz yok
+- [x] Masalar (`floor`, ilk parça): `Table` (rastgele `code`), `GET /public/restaurants/:slug/tables/:code`, QR adresi `/m/<slug>/<code>` masa adını gösterir; demo masalar `demo-masa-1`…`demo-masa-10`. Panelde masa yönetimi, salon planı ve QR çıktısı henüz yok
+- [x] Sipariş API'si (`ordering`): misafir `/public/restaurants/:slug/tables/:code/{state,session,join,orders}`, personel `GET /orders`, `POST /orders/:id/{accept,reject}`, `POST /checks`, `POST /checks/:id/close`. Adisyon yalnızca personel onayıyla açılır; oturum kodu, idempotent gönderim, satır kilitleri
+- [x] Misafir siparişi (`_pages/guest-menu`): `ListSheet` içinde "Siparişi gönder", `JoinForm` (masa kodu), `OrderBar` + `OrderScreen` (takip, masa kodu); `model/use-table-orders.ts` (5 sn yoklama, tekrar deneme), `model/send-key.ts`. `/m/<slug>` sipariş almaz
+- [ ] Panel "Siparişler" sayfası, ürün durumu (hazırlanıyor/hazır/servis) uçları
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
 - [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`
