@@ -1,0 +1,98 @@
+/* The whole table from above. Lies over the turntable; the dock stays below it. */
+.scroller {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  /* Plates slide out of sight under the dock instead of being cut off */
+  mask-image: linear-gradient(#000 calc(100% - 2rem), #0000);
+}
+
+.camera {
+  max-width: 38.75rem;
+  margin: auto;
+  padding: 0.5rem 0.75rem 3rem;
+}
+.camera > section {
+  position: static;
+  padding-bottom: 3.5rem;
+}
+
+/* The middle column sits lower, so it reads as a laid table, not a grid */
+.plates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 0.5rem;
+}
+.plates > li {
+  position: relative;
+}
+.plates > li:nth-child(3n + 2) {
+  margin-top: 2.75rem;
+  margin-bottom: -2.75rem;
+}
+
+.dish {
+  width: 100%;
+  text-align: center;
+  border-radius: 1rem;
+}
+.dish:focus-visible,
+.add:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Sits on the lower right rim of the plate; 48px to touch, 34px to see */
+.add {
+  --plate: min(100%, 8.25rem);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: calc(var(--plate) - 2.9rem) 0 0 calc(var(--plate) / 2 - 2.6rem);
+  border-radius: 50%;
+}
+.add > span {
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--foreground);
+  box-shadow: 0 2px 8px #0005;
+}
+
+.curve {
+  box-shadow: 0 0.625rem 1.25rem #0005;
+}
+
+/* Plates turn and shrink a little towards the edges, as if the table curved away.
+   Driven by scrolling itself, no JavaScript; browsers without it show a flat table. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .curve {
+      animation: curve linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes curve {
+  0% {
+    transform: rotate(22deg) scale(0.7);
+  }
+  25% {
+    transform: rotate(8deg);
+  }
+  75% {
+    transform: rotate(-8deg);
+  }
+  100% {
+    transform: rotate(-22deg) scale(0.7);
+  }
+}

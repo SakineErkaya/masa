@@ -26,5 +26,3 @@ export function allergenNames(allergens: readonly Allergen[]): string {
     .map((a) => allergenLabel[a])
     .join(", ");
 }
-
-export const vatRates = [0, 1, 10, 20] as const;

@@ -1,0 +1,18 @@
+/* A porcelain plate from above. --ground draws the thin colored line inside the rim. */
+.porcelain {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #f3eff2 0 57%,
+    #d3cad2 60%,
+    #fbf9fb 63% 84%,
+    var(--ground, #4d2460) 85% 87%,
+    #fbf9fb 88% 95%,
+    #d5ccd4 99%
+  );
+}
