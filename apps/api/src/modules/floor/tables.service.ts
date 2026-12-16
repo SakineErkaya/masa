@@ -33,4 +33,22 @@ export class TablesService {
   async getPublicTable(slug: string, code: string): Promise<PublicTable> {
     return publicTableSchema.parse((await this.locate(slug, code)).table);
   }
+
+  async findActive(restaurantId: string, id: string) {
+    const table = await this.prisma.forTenant(restaurantId).table.findFirst({
+      where: { id, restaurantId, archivedAt: null },
+      select: { id: true, name: true },
+    });
+    if (!table) throw new NotFoundException();
+    return table;
+  }
+
+  // Archived tables too: an order keeps its table's name
+  async namesById(restaurantId: string, ids: readonly string[]): Promise<Map<string, string>> {
+    const tables = await this.prisma.forTenant(restaurantId).table.findMany({
+      where: { restaurantId, id: { in: [...ids] } },
+      select: { id: true, name: true },
+    });
+    return new Map(tables.map(({ id, name }) => [id, name]));
+  }
 }

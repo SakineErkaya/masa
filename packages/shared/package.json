@@ -20,6 +20,10 @@
       "types": "./src/money.ts",
       "default": "./dist/money.js"
     },
+    "./ordering": {
+      "types": "./src/ordering.ts",
+      "default": "./dist/ordering.js"
+    },
     "./restaurant": {
       "types": "./src/restaurant.ts",
       "default": "./dist/restaurant.js"

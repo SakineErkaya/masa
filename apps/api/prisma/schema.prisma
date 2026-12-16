@@ -36,6 +36,10 @@ model Restaurant {
   modifiers          Modifier[]
   itemModifierGroups MenuItemModifierGroup[]
   tables             Table[]
+  checks             Check[]
+  guestSessions      GuestSession[]
+  orders             Order[]
+  orderItems         OrderItem[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -49,6 +53,7 @@ model User {
 
   memberships   Membership[]
   refreshTokens RefreshToken[]
+  openedChecks  Check[]
 }
 
 model Membership {
@@ -158,6 +163,7 @@ model MenuItem {
   category       Category                @relation(fields: [categoryId, restaurantId], references: [id, restaurantId])
   priceHistory   PriceHistory[]
   modifierGroups MenuItemModifierGroup[]
+  orderItems     OrderItem[]
 
   @@unique([id, restaurantId])
   @@index([restaurantId, categoryId, position])
@@ -253,9 +259,131 @@ model Table {
   updatedAt    DateTime  @updatedAt
 
   restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  checks        Check[]
+  guestSessions GuestSession[]
+  orders        Order[]
 
-  // Target of tenant-safe foreign keys (checks)
+  // Target of tenant-safe foreign keys (checks, guest sessions, orders)
   @@unique([id, restaurantId])
   @@unique([restaurantId, code])
   @@index([restaurantId, position])
+}
+
+enum CheckStatus {
+  OPEN
+  CLOSED
+  VOID
+}
+
+// One sitting at a table (adisyon). Exists only once staff have said yes: they approved the
+// table's first order or opened the table themselves. At most one OPEN per table (see migration).
+model Check {
+  id                 String      @id @default(uuid(7)) @db.Uuid
+  restaurantId       String      @db.Uuid
+  tableId            String      @db.Uuid
+  status             CheckStatus @default(OPEN)
+  // Four digits, shown on admitted phones so friends can join. Worthless once the check closes.
+  joinCode           String      @db.Char(4)
+  // Wrong guesses so far; at the limit the code stops working for this sitting
+  failedJoinAttempts Int         @default(0)
+  openedById         String?     @db.Uuid
+  openedAt           DateTime    @default(now())
+  closedAt           DateTime?
+
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  // Composite keys throughout: both sides must belong to the same restaurant (FK checks bypass RLS)
+  table         Table          @relation(fields: [tableId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  openedBy      User?          @relation(fields: [openedById], references: [id], onDelete: SetNull)
+  guestSessions GuestSession[]
+  orders        Order[]
+
+  @@unique([id, restaurantId])
+  @@index([restaurantId, tableId, openedAt])
+}
+
+// One guest's phone at one table. The phone holds a random token in a cookie; only its hash is here.
+model GuestSession {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  restaurantId String   @db.Uuid
+  tableId      String   @db.Uuid
+  // Set when the phone is admitted (staff approved its order, or it entered the code).
+  // While that check is open, its orders need no approval.
+  checkId      String?  @db.Uuid
+  tokenHash    String
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table      Table      @relation(fields: [tableId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  check      Check?     @relation(fields: [checkId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  orders     Order[]
+
+  @@unique([id, restaurantId])
+  @@unique([restaurantId, tokenHash])
+  @@index([restaurantId, checkId])
+}
+
+// Only about admission; how far the food is lives on each item
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Order {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  restaurantId   String      @db.Uuid
+  tableId        String      @db.Uuid
+  // Null until accepted (checked in the migration): an unapproved order never reaches a bill
+  checkId        String?     @db.Uuid
+  guestSessionId String      @db.Uuid
+  // Chosen by the phone per "send" tap; a retry with the same key finds the first order
+  idempotencyKey String      @db.Uuid
+  status         OrderStatus
+  createdAt      DateTime    @default(now())
+  decidedAt      DateTime?
+
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table        Table        @relation(fields: [tableId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  check        Check?       @relation(fields: [checkId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  guestSession GuestSession @relation(fields: [guestSessionId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  items        OrderItem[]
+
+  @@unique([id, restaurantId])
+  @@unique([guestSessionId, idempotencyKey])
+  @@index([restaurantId, status, createdAt])
+  @@index([restaurantId, checkId])
+}
+
+enum OrderItemStatus {
+  NEW
+  FIRED
+  READY
+  SERVED
+  VOID
+}
+
+// One line of an order. Everything the bill needs is copied from the menu when ordering,
+// so later menu changes never rewrite a past order.
+model OrderItem {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  restaurantId   String          @db.Uuid
+  orderId        String          @db.Uuid
+  menuItemId     String          @db.Uuid
+  name           String
+  // One portion with its choices, VAT included, in kuruş
+  unitPriceKurus Int
+  vatRate        Int
+  station        Station
+  quantity       Int
+  // [{ id, name, priceDeltaKurus }]: written once and always read with the line
+  modifiers      Json            @default("[]")
+  status         OrderItemStatus @default(NEW)
+  position       Int
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  order      Order      @relation(fields: [orderId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  menuItem   MenuItem   @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+
+  @@index([restaurantId, orderId, position])
+  @@index([restaurantId, station, status])
 }

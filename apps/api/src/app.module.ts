@@ -4,6 +4,7 @@ import { FloorModule } from "./modules/floor/floor.module";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
 import { MenuModule } from "./modules/menu/menu.module";
+import { OrderingModule } from "./modules/ordering/ordering.module";
 import { TenancyModule } from "./modules/tenancy/tenancy.module";
 import { validateEnv } from "./shared/config/env";
 import { PrismaModule } from "./shared/prisma/prisma.module";
@@ -19,6 +20,7 @@ import { PrismaModule } from "./shared/prisma/prisma.module";
     TenancyModule,
     MenuModule,
     FloorModule,
+    OrderingModule,
   ],
 })
 export class AppModule {}
