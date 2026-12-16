@@ -1,0 +1,63 @@
+.screen {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  color: #fff;
+}
+.screen::backdrop {
+  background: none;
+}
+
+.ring {
+  --d: min(54vw, 28dvh, 15rem);
+  position: relative;
+  width: var(--d);
+  height: var(--d);
+  margin: 1.5rem auto 1.125rem;
+  border-radius: 50%;
+  background: #00000026;
+}
+/* The ordered plates, evenly spaced on a small turntable */
+.orbit {
+  position: absolute;
+  inset: 0;
+}
+.orbitPlate {
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  box-shadow: 0 0.5rem 1.125rem #0005;
+  transform: rotate(var(--angle)) translateY(-68%);
+}
+.orbitPlate:only-child {
+  transform: scale(1.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Opens like a plate being uncovered, from where the order bar is */
+  .screen[open] {
+    animation: uncover 600ms cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  .orbit {
+    animation: turn 40s linear infinite;
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: circle(0 at 50% calc(100% - 8rem));
+  }
+  to {
+    clip-path: circle(150vmax at 50% calc(100% - 8rem));
+  }
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}

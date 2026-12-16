@@ -1,7 +1,8 @@
+import { MAX_LINE_QUANTITY } from "@repo/shared/ordering";
 import { describe, expect, it } from "vitest";
 import { groupHint, toggleChoice, unansweredGroup, unitPrice, whyUnavailable, type ChoiceGroup } from "./choices";
 import type { Dish } from "./dish";
-import { addLine, lineKey, MAX_QUANTITY, readList, setQuantity, type SavedLine } from "./guest-list";
+import { addLine, lineKey, readList, setQuantity, type SavedLine } from "./guest-list";
 
 const modifier = (id: string, priceDeltaKurus = 0, isAvailable = true) => ({
   id,
@@ -80,7 +81,7 @@ describe("saved list", () => {
     const lines = addLine([line()], line({ modifierIds: ["cheddar", "orta"], quantity: 2 }));
     expect(lines).toEqual([line({ quantity: 3 })]);
     expect(addLine(lines, line({ modifierIds: ["iyi"] }))).toHaveLength(2);
-    expect(addLine(lines, line({ quantity: MAX_QUANTITY }))[0]?.quantity).toBe(MAX_QUANTITY);
+    expect(addLine(lines, line({ quantity: MAX_LINE_QUANTITY }))[0]?.quantity).toBe(MAX_LINE_QUANTITY);
   });
 
   it("removes a line at zero", () => {

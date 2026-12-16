@@ -1,6 +1,6 @@
+import { MAX_LINE_QUANTITY } from "@repo/shared/ordering";
 import { Button } from "@repo/ui/components/button";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { MAX_QUANTITY } from "../model/guest-list";
 
 type QuantityStepperProps = {
   name: string;
@@ -31,7 +31,7 @@ export function QuantityStepper({ name, value, min, onChange }: QuantityStepperP
         variant="ghost"
         className="size-11 rounded-full"
         aria-label="Artır"
-        disabled={value >= MAX_QUANTITY}
+        disabled={value >= MAX_LINE_QUANTITY}
         onClick={() => onChange(value + 1)}
       >
         <PlusIcon />

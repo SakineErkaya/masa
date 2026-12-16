@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { whyUnavailable } from "../model/choices";
@@ -7,7 +8,9 @@ import { dishesOf, type Dish, type GuestCategory } from "../model/dish";
 import { flyToList } from "../model/fly-to-list";
 import { groundOf } from "../model/ground";
 import { readList } from "../model/guest-list";
+import { ORDER_STATUS, whyNotSendable } from "../model/order-status";
 import { useGuestList } from "../model/use-guest-list";
+import { useTableOrders, type Outcome } from "../model/use-table-orders";
 import { useTurntable } from "../model/use-turntable";
 import { itemAt } from "../model/wheel";
 import { ActionBar } from "./action-bar";
@@ -15,6 +18,8 @@ import { dishSummary } from "./dish-price";
 import { DishSheet } from "./dish-sheet";
 import { ListSheet } from "./list-sheet";
 import { MenuDock } from "./menu-dock";
+import { OrderBar } from "./order-bar";
+import { OrderScreen } from "./order-screen";
 import { Sofra, type SofraHandle } from "./sofra";
 import { Turntable } from "./turntable";
 import styles from "./turntable.module.css";
@@ -24,16 +29,20 @@ type GuestMenuProps = {
   restaurantName: string;
   // null: the menu was opened without a table's QR
   tableName: string | null;
+  // null: no known table, so nothing can be ordered from here
+  tableCode: string | null;
   categories: GuestCategory[];
 };
 
 // Two views of one menu, the turntable and the overview ("Sofra"), above a shared dock
-export function GuestMenu({ slug, restaurantName, tableName, categories }: GuestMenuProps) {
+export function GuestMenu({ slug, restaurantName, tableName, tableCode, categories }: GuestMenuProps) {
   const dishes = dishesOf(categories);
   const count = dishes.length;
   const wheel = useTurntable(count);
   const list = useGuestList(slug);
   const lines = readList(list.lines, dishes);
+  const table = useTableOrders(slug, tableCode);
+  const router = useRouter();
 
   const screen = useRef<HTMLElement>(null);
   const listButton = useRef<HTMLButtonElement>(null);
@@ -45,6 +54,7 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
   // visit: every opening starts with fresh choices
   const [sheet, setSheet] = useState<{ dish: Dish; open: boolean; visit: number } | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
   const [added, setAdded] = useState("");
 
   const frontItem = itemAt(wheel.current, count);
@@ -70,8 +80,23 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
   // Nothing to choose: straight to the list. Otherwise the sheet asks.
   const addOrAsk = (dish: Dish) => (dish.modifierGroups.length > 0 ? openDish(dish) : addToList(dish, [], 1));
 
+  async function sendOrder(totalKurus: number): Promise<Outcome> {
+    const outcome = await table.send(list.lines, totalKurus);
+    if (outcome.ok) {
+      list.clear();
+      setListOpen(false);
+      setOrderOpen(true);
+    } else if (outcome.reason === "PRICE_CHANGED" || outcome.reason === "MENU_CHANGED") {
+      // Fetches the menu again; the list then shows today's prices and what is gone
+      router.refresh();
+    }
+    return outcome;
+  }
+
+  const hasOrders = table.orders.length > 0;
+
   return (
-    <main ref={screen} className={styles.screen} style={{ backgroundColor: ground }}>
+    <main ref={screen} className={styles.screen} data-ordered={hasOrders || undefined} style={{ backgroundColor: ground }}>
       <header className="flex h-11 shrink-0 gap-4 px-5.5 pt-5 text-base leading-6 font-semibold">
         <h1 className="min-w-0 flex-1 truncate">{restaurantName}</h1>
         {tableName && <p className="max-w-1/2 shrink-0 truncate">{tableName}</p>}
@@ -107,6 +132,7 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
         onSelectDish={wheel.turnToItem}
         onSelectCategory={(id) => (overview ? sofra.current?.scrollToCategory(id) : wheel.turnToItem(firstOf(id)))}
       >
+        <OrderBar orders={table.orders} onOpen={() => setOrderOpen(true)} />
         <ActionBar
           overview={overview}
           onToggleOverview={() => setOverview(!overview)}
@@ -114,7 +140,11 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
           onAdd={whyUnavailable(front) ? undefined : () => addOrAsk(front)}
           lines={lines}
           listButton={listButton}
-          onOpenList={() => setListOpen(true)}
+          onOpenList={() => {
+            setListOpen(true);
+            // A friend may have opened the table meanwhile, and then the code can be typed here
+            void table.refresh();
+          }}
         />
       </MenuDock>
 
@@ -133,6 +163,33 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
         onOpenChange={setListOpen}
         onQuantityChange={list.setQuantity}
         onClear={list.clear}
+        ordering={
+          tableCode
+            ? {
+                isAdmitted: table.isAdmitted,
+                canJoin: table.canJoin,
+                blocked: whyNotSendable(lines, table.orders),
+                onSend: sendOrder,
+                onJoin: table.join,
+              }
+            : null
+        }
+      />
+      <OrderScreen
+        orders={table.orders}
+        dishes={dishes}
+        ground={ground}
+        tableName={tableName}
+        joinCode={table.joinCode}
+        canJoin={table.canJoin}
+        open={orderOpen}
+        onClose={() => {
+          setOrderOpen(false);
+          // The browser returns the focus to what opened the screen; after sending, that was the
+          // list, which is gone, so the wheel takes it
+          if (document.activeElement === document.body) wheel.stage.current?.focus({ preventScroll: true });
+        }}
+        onJoin={table.join}
       />
 
       <p className="sr-only" aria-live="polite">
@@ -140,6 +197,11 @@ export function GuestMenu({ slug, restaurantName, tableName, categories }: Guest
       </p>
       <p className="sr-only" role="status">
         {added}
+      </p>
+      {/* Screen readers hear the order move on. Not inside the order bar: a live region there
+          would be left out of the button's name */}
+      <p className="sr-only" role="status">
+        {table.orders[0] && ORDER_STATUS[table.orders[0].state].title}
       </p>
     </main>
   );

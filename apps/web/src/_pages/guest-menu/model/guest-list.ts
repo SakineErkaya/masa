@@ -1,8 +1,7 @@
+import { MAX_LINE_QUANTITY } from "@repo/shared/ordering";
 import { z } from "zod";
 import { chosenModifiers, unansweredGroup, unitPrice, whyUnavailable } from "./choices";
 import type { Dish } from "./dish";
-
-export const MAX_QUANTITY = 20;
 
 // What stays on the phone. No prices: they always come from the menu as it is now.
 // The name is kept only to say which dish has left the menu.
@@ -10,7 +9,7 @@ const savedLineSchema = z.object({
   itemId: z.string(),
   name: z.string(),
   modifierIds: z.array(z.string()),
-  quantity: z.number().int().min(1).max(MAX_QUANTITY),
+  quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
 });
 export const savedListSchema = z.object({ savedAt: z.number(), lines: z.array(savedLineSchema) });
 export type SavedLine = z.infer<typeof savedLineSchema>;
@@ -22,7 +21,7 @@ export function addLine(lines: readonly SavedLine[], added: SavedLine): SavedLin
   const key = lineKey(added);
   if (!lines.some((line) => lineKey(line) === key)) return [...lines, added];
   return lines.map((line) =>
-    lineKey(line) === key ? { ...line, quantity: Math.min(line.quantity + added.quantity, MAX_QUANTITY) } : line,
+    lineKey(line) === key ? { ...line, quantity: Math.min(line.quantity + added.quantity, MAX_LINE_QUANTITY) } : line,
   );
 }
 
@@ -30,7 +29,7 @@ export function addLine(lines: readonly SavedLine[], added: SavedLine): SavedLin
 export function setQuantity(lines: readonly SavedLine[], key: string, quantity: number): SavedLine[] {
   return lines.flatMap((line) => {
     if (lineKey(line) !== key) return [line];
-    return quantity < 1 ? [] : [{ ...line, quantity: Math.min(quantity, MAX_QUANTITY) }];
+    return quantity < 1 ? [] : [{ ...line, quantity: Math.min(quantity, MAX_LINE_QUANTITY) }];
   });
 }
 
