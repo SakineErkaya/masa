@@ -145,7 +145,8 @@ model MenuItem {
   // "Sold out" toggle; the item stays on the menu but can't be ordered
   isAvailable  Boolean    @default(true)
   position     Int        @default(0)
-  imageUrl     String?
+  // Storage key shared by the image's files (see menu/item-image.ts); null: no photo
+  imageKey     String?
   archivedAt   DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

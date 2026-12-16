@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CreateMenuItemInput, UpdateMenuItemInput } from "@repo/shared/menu";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { ImageStorage } from "../../shared/storage/image-storage";
 import { validationError } from "../../shared/validation/validation-error";
-import { menuItemFields } from "./menu.service";
+import { menuItemFields, toMenuItem } from "./menu-item-view";
 
 type Tx = Prisma.TransactionClient;
 
@@ -30,7 +31,10 @@ async function changePrice(tx: Tx, restaurantId: string, menuItemId: string, pri
 
 @Injectable()
 export class MenuItemsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ImageStorage,
+  ) {}
 
   // Item + its first price range commit together
   create(restaurantId: string, input: CreateMenuItemInput) {
@@ -40,7 +44,7 @@ export class MenuItemsService {
         input.position ?? (await tx.menuItem.count({ where: { categoryId: input.categoryId, archivedAt: null } }));
       const item = await tx.menuItem.create({ data: { ...input, restaurantId, position }, select: menuItemFields });
       await changePrice(tx, restaurantId, item.id, item.priceKurus);
-      return item;
+      return toMenuItem(this.storage, item);
     });
   }
 
@@ -58,7 +62,7 @@ export class MenuItemsService {
       if (input.priceKurus !== undefined && input.priceKurus !== existing.priceKurus) {
         await changePrice(tx, restaurantId, id, input.priceKurus);
       }
-      return item;
+      return toMenuItem(this.storage, item);
     });
   }
 

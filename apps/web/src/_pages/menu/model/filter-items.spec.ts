@@ -14,7 +14,7 @@ function item(name: string, overrides: Partial<FullMenuItem> = {}): FullMenuItem
     allergens: ["GLUTEN"],
     isAvailable: true,
     position: 0,
-    imageUrl: null,
+    image: null,
     modifierGroups: [],
     ...overrides,
   };

@@ -2,22 +2,11 @@ import { ConflictException, Injectable, NotFoundException } from "@nestjs/common
 import type { CreateCategoryInput, UpdateCategoryInput } from "@repo/shared/menu";
 import { isNotFound } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { ImageStorage } from "../../shared/storage/image-storage";
+import { menuItemFields, toMenuItem } from "./menu-item-view";
 import { modifierGroupFields } from "./modifiers.service";
 
 export const categoryFields = { id: true, name: true, position: true } as const;
-export const menuItemFields = {
-  id: true,
-  categoryId: true,
-  name: true,
-  description: true,
-  priceKurus: true,
-  vatRate: true,
-  station: true,
-  allergens: true,
-  isAvailable: true,
-  position: true,
-  imageUrl: true,
-} as const;
 
 // Stable order: position first, creation time breaks ties
 const byPosition = [{ position: "asc" }, { createdAt: "asc" }] as const;
@@ -26,7 +15,10 @@ const byPosition = [{ position: "asc" }, { createdAt: "asc" }] as const;
 // and RLS enforces the same thing in the database.
 @Injectable()
 export class MenuService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: ImageStorage,
+  ) {}
 
   // The whole active menu in one call: categories, their items, and each item's choice groups
   async getMenu(restaurantId: string) {
@@ -51,7 +43,7 @@ export class MenuService {
       categories: categories.map((category) => ({
         ...category,
         items: category.items.map(({ modifierGroups, ...item }) => ({
-          ...item,
+          ...toMenuItem(this.storage, item),
           modifierGroups: modifierGroups.map((link) => link.group),
         })),
       })),

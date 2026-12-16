@@ -63,6 +63,10 @@ export const updateMenuItemSchema = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+// Item photo: the web form checks these before uploading, the API enforces them
+export const ITEM_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const ITEM_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
 // Modifier groups: reusable choices attached to many items ("Pişme derecesi", "Ekstralar")
 const selectCountSchema = z.number().int().min(0).max(20);
 const selectRangeMessage = "En fazla seçim, en az seçimden küçük olamaz";
@@ -119,7 +123,8 @@ export const menuItemSchema = z.object({
   allergens: z.array(allergenSchema),
   isAvailable: z.boolean(),
   position: z.number().int(),
-  imageUrl: z.string().nullable(),
+  // Square WebP files; null: the item has no photo
+  image: z.object({ url: z.string(), thumbnailUrl: z.string() }).nullable(),
 });
 export const modifierSchema = z.object({
   id: z.uuid(),

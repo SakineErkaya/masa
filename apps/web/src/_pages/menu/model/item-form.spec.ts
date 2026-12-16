@@ -37,7 +37,7 @@ describe("toItemInput", () => {
       allergens: ["GLUTEN"],
       isAvailable: true,
       position: 0,
-      imageUrl: null,
+      image: null,
     });
     expect(form.price).toBe("220,00");
     expect(toItemInput(form)).toMatchObject({ ok: true, input: { priceKurus: 22000, allergens: ["GLUTEN"] } });
