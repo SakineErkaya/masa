@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { FloorModule } from "./modules/floor/floor.module";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
 import { MenuModule } from "./modules/menu/menu.module";
@@ -17,6 +18,7 @@ import { PrismaModule } from "./shared/prisma/prisma.module";
     IdentityModule,
     TenancyModule,
     MenuModule,
+    FloorModule,
   ],
 })
 export class AppModule {}

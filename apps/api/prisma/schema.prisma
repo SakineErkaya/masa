@@ -35,6 +35,7 @@ model Restaurant {
   modifierGroups     ModifierGroup[]
   modifiers          Modifier[]
   itemModifierGroups MenuItemModifierGroup[]
+  tables             Table[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -234,4 +235,27 @@ model MenuItemModifierGroup {
 
   @@id([menuItemId, groupId])
   @@index([restaurantId, groupId])
+}
+
+// A table guests sit at. Its QR code opens /m/<slug>/<code>.
+model Table {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  // As staff and guests call it: "Masa 7", "Bahçe 3". Unique among active tables (see migration)
+  name         String
+  // Random, so nobody can guess another table's address. Stored readable, not hashed: the QR
+  // has to be printable again. Replacing it makes the old QR stop working.
+  code         String
+  position     Int       @default(0)
+  // Archived instead of deleted: past checks still point at their table
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  // Target of tenant-safe foreign keys (checks)
+  @@unique([id, restaurantId])
+  @@unique([restaurantId, code])
+  @@index([restaurantId, position])
 }

@@ -170,6 +170,18 @@ async function seedDemoPhotos(prisma: PrismaClient, storage: ImageStorage, resta
   }
 }
 
+// Fixed codes, unlike a real table's random one, so the demo links stay the same after every reset
+export const DEMO_TABLES = Array.from({ length: 10 }, (_, i) => ({
+  name: `Masa ${i + 1}`,
+  code: `demo-masa-${i + 1}`,
+  position: i,
+}));
+
+async function seedDemoTables(prisma: PrismaClient, restaurantId: string) {
+  if ((await prisma.table.count({ where: { restaurantId } })) > 0) return;
+  await prisma.table.createMany({ data: DEMO_TABLES.map((table) => ({ ...table, restaurantId })) });
+}
+
 // Idempotent: upserts on unique keys, and `update: {}` keeps local edits on re-runs
 export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   const restaurant = await prisma.restaurant.upsert({
@@ -195,6 +207,7 @@ export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   await seedDemoMenu(prisma, restaurant.id);
   await seedDemoModifiers(prisma, restaurant.id);
   await seedDemoPhotos(prisma, storage, restaurant.id);
+  await seedDemoTables(prisma, restaurant.id);
 
   return { restaurant, staffCount: DEMO_STAFF.length };
 }
