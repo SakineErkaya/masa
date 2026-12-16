@@ -6,7 +6,8 @@ import { DISK_IMAGE_DIR, DiskImageStorage } from "./disk-image-storage";
 import { ImageStorage } from "./image-storage";
 import { R2ImageStorage } from "./r2-image-storage";
 
-function createImageStorage(config: ConfigService<Env, true>): ImageStorage {
+// Exported for the demo seed, which runs outside Nest
+export function createImageStorage(config: ConfigService<Env, true>): ImageStorage {
   if (config.get("STORAGE_DRIVER", { infer: true }) === "disk") return new DiskImageStorage(DISK_IMAGE_DIR);
 
   // validateEnv has already checked that these are set when the driver is r2

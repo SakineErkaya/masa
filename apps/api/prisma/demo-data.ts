@@ -1,6 +1,10 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { hash } from "argon2";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import type { Allergen, Role, Station } from "../src/generated/prisma/enums";
+import { newImageKey, processItemImage, saveImageFiles } from "../src/modules/menu/item-image";
+import type { ImageStorage } from "../src/shared/storage/image-storage";
 
 // Public demo credentials for local development; never seeded in production
 export const DEMO_PASSWORD = "demo1234";
@@ -136,8 +140,38 @@ async function seedDemoModifiers(prisma: PrismaClient, restaurantId: string) {
   }
 }
 
+// Files in demo-photos/, by item name. The other items stay without a photo on purpose,
+// so the demo shows that state too.
+export const DEMO_PHOTOS: Record<string, string> = {
+  "Mercimek çorbası": "corba.webp",
+  "Humus": "humus.webp",
+  "Izgara köfte": "kofte.webp",
+  "Tavuk şiş": "tavuk.webp",
+  "Lezzet burger": "burger.webp",
+  "Fırın sebze": "sebze.webp",
+  "Çoban salata": "coban.webp",
+  "Sezar salata": "sezar.webp",
+  "Fıstıklı baklava": "baklava.webp",
+  "Taze sıkma portakal suyu": "portakal.webp",
+  "Türk kahvesi": "kahve.webp",
+};
+
+// Same guard idea again: only while no item has a photo, so panel changes survive a re-run
+async function seedDemoPhotos(prisma: PrismaClient, storage: ImageStorage, restaurantId: string) {
+  if ((await prisma.menuItem.count({ where: { restaurantId, imageKey: { not: null } } })) > 0) return;
+  for (const [name, file] of Object.entries(DEMO_PHOTOS)) {
+    const item = await prisma.menuItem.findFirst({ where: { restaurantId, name, archivedAt: null } });
+    if (!item) continue;
+    // Same processing as a real upload
+    const images = await processItemImage(await readFile(join(__dirname, "demo-photos", file)));
+    const imageKey = newImageKey(restaurantId, item.id);
+    await saveImageFiles(storage, imageKey, images);
+    await prisma.menuItem.update({ where: { id: item.id }, data: { imageKey } });
+  }
+}
+
 // Idempotent: upserts on unique keys, and `update: {}` keeps local edits on re-runs
-export async function seedDemo(prisma: PrismaClient) {
+export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   const restaurant = await prisma.restaurant.upsert({
     where: { slug: DEMO_RESTAURANT.slug },
     update: {},
@@ -160,6 +194,7 @@ export async function seedDemo(prisma: PrismaClient) {
 
   await seedDemoMenu(prisma, restaurant.id);
   await seedDemoModifiers(prisma, restaurant.id);
+  await seedDemoPhotos(prisma, storage, restaurant.id);
 
   return { restaurant, staffCount: DEMO_STAFF.length };
 }

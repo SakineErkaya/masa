@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import type { ImageStorage } from "../../shared/storage/image-storage";
 
 // Square sides in pixels: the QR menu's big plate at 2x, and small list previews at 2x
 const SIDES = { full: 1120, thumbnail: 240 } as const;
@@ -15,6 +17,15 @@ export class InvalidImageError extends Error {}
 // One image is two files; the item stores the part of the name they share
 export function imageFileKey(imageKey: string, size: ImageSize): string {
   return `${imageKey}-${size}.webp`;
+}
+
+// A new name each time: browsers may cache the files forever
+export function newImageKey(restaurantId: string, itemId: string): string {
+  return `${restaurantId}/${itemId}/${randomUUID()}`;
+}
+
+export async function saveImageFiles(storage: ImageStorage, imageKey: string, images: Record<ImageSize, Buffer>) {
+  await Promise.all(IMAGE_SIZES.map((size) => storage.save(imageFileKey(imageKey, size), images[size], "image/webp")));
 }
 
 // Re-encoding is also the security check: only real pixels survive. Anything hidden in the

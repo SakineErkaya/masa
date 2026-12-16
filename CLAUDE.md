@@ -79,7 +79,7 @@ cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliği
 pnpm db:roles          # migration'dan sonra bir kez: masa_app/masa_system rollerine .env'deki parolaları verir
 pnpm test              # birim testleri (DB'siz, api ve web: src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
-pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu (tekrar çalıştırılabilir)
+pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu + 11 ürün fotoğrafı (tekrar çalıştırılabilir)
 ```
 
 Demo girişleri (yalnızca yerel; parola `demo1234`): `owner@`, `manager@`, `waiter@`, `kitchen@`, `cashier@demo.masa.app`. Seed `NODE_ENV=production` iken çalışmayı reddeder.
@@ -100,7 +100,8 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Menü yönetimi paneli (web, `/dashboard/menu`): kategori/ürün ekle-düzenle-kaldır, tükendi anahtarı (iyimser), rol bazlı salt okunur görünüm, `@repo/shared/money` (kuruş biçimlendirme/ayrıştırma); `apiFetch` otomatik yenilemesi tarayıcıda doğrulandı
 - FSD notu: kod tek sayfada kullanılıyorsa o sayfanın slice'ında durur (Steiger `insignificant-slice`); ikinci kullanıcı gelince (ör. QR menü) `entities/menu`'ye çıkarılır
 - [x] Tasarım token'ları (patlıcan paleti, Ysabeau Office, mutfak süre renkleri) ve panel sayfa standardı; panel özeti menü verisinden (`entities/menu/model/menu-summary.ts`), panelde ciro ve haftalık satış grafikleri şimdilik örnek veriyle (`_pages/dashboard/model/sample-sales.ts`, ekranda "Örnek veri" etiketli), sipariş/raporlama modülü gelince gerçek veriye bağlanacak
-- [ ] Fotoğraf yükleme (R2, port/adapter) ve QR müşteri menüsü
+- [x] Ürün fotoğrafı: `shared/storage` `ImageStorage` portu (yerelde disk `apps/api/uploads`, canlıda R2, e2e'de bellek; seçim `STORAGE_DRIVER`, canlıda `disk` reddedilir), `sharp` ile 1120/240 px kare WebP, `PUT`/`DELETE /menu/items/:id/image`, panelde `PhotoEditor`. Gerçek R2 ve Vercel üzerinden yükleme henüz denenmedi
+- [ ] QR müşteri menüsü (onaylı "Döner Tabla" yönü; prototip `docs/prototypes/doner-tabla`)
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
 - [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`

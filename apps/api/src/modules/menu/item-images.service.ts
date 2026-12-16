@@ -1,9 +1,15 @@
-import { randomUUID } from "node:crypto";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import { ImageStorage } from "../../shared/storage/image-storage";
 import { validationError } from "../../shared/validation/validation-error";
-import { IMAGE_SIZES, imageFileKey, InvalidImageError, processItemImage } from "./item-image";
+import {
+  IMAGE_SIZES,
+  imageFileKey,
+  InvalidImageError,
+  newImageKey,
+  processItemImage,
+  saveImageFiles,
+} from "./item-image";
 import { menuItemFields, toMenuItem } from "./menu-item-view";
 
 @Injectable()
@@ -28,12 +34,9 @@ export class ItemImagesService {
       throw error;
     });
 
-    // A new name each time: browsers may cache the files forever
-    const imageKey = `${restaurantId}/${itemId}/${randomUUID()}`;
+    const imageKey = newImageKey(restaurantId, itemId);
     try {
-      await Promise.all(
-        IMAGE_SIZES.map((size) => this.storage.save(imageFileKey(imageKey, size), images[size], "image/webp")),
-      );
+      await saveImageFiles(this.storage, imageKey, images);
       return await this.setImageKey(restaurantId, itemId, imageKey);
     } catch (error) {
       await this.removeFiles(imageKey);
