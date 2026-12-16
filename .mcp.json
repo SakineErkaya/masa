@@ -1,1 +1,8 @@
-{"mcpServers":{"playwright":{"command":"npx","args":["@playwright/mcp@latest"]}}}
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.87"]
+    }
+  }
+}
