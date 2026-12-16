@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMove, orderProgress } from "./item-status";
+import { canMove, orderProgress, statesBefore } from "./item-status";
 
 describe("canMove", () => {
   it("goes forward one step at a time", () => {
@@ -16,6 +16,12 @@ describe("canMove", () => {
     expect(canMove("SERVED", "VOID")).toBe(false);
     expect(canMove("VOID", "NEW")).toBe(false);
   });
+});
+
+it("statesBefore lists where an item may come from", () => {
+  expect(statesBefore("READY")).toEqual(["FIRED"]);
+  expect(statesBefore("VOID")).toEqual(["NEW", "FIRED", "READY"]);
+  expect(statesBefore("NEW")).toEqual([]);
 });
 
 describe("orderProgress", () => {

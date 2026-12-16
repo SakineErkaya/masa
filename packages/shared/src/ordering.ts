@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { vatRateSchema } from "./menu.js";
+import type { Role } from "./auth.js";
+import { stationSchema, vatRateSchema } from "./menu.js";
 
 export const MAX_LINE_QUANTITY = 20;
 export const MAX_ORDER_LINES = 30;
@@ -84,6 +85,37 @@ export const orderRefusalSchema = z.discriminatedUnion("reason", [
 
 // --- Staff ---
 
+// Who may do what with orders. The API refuses by these lists, the panel hides buttons by them.
+export const ORDER_DECIDERS = ["OWNER", "MANAGER", "WAITER", "CASHIER"] as const satisfies Role[];
+// Closing will mean "paid" once billing exists, so not for waiters
+export const CHECK_CLOSERS = ["OWNER", "MANAGER", "CASHIER"] as const satisfies Role[];
+
+export const itemStatusSchema = z.enum(["NEW", "FIRED", "READY", "SERVED", "VOID"]);
+export type ItemStatus = z.infer<typeof itemStatusSchema>;
+export type ItemStep = Exclude<ItemStatus, "NEW">;
+
+const STEP_ROLES: Record<ItemStep, readonly Role[]> = {
+  // Waiters too: drinks often never pass through the kitchen
+  FIRED: ["OWNER", "MANAGER", "WAITER", "KITCHEN"],
+  READY: ["OWNER", "MANAGER", "WAITER", "KITCHEN"],
+  SERVED: ["OWNER", "MANAGER", "WAITER", "CASHIER"],
+  // Takes money off the bill
+  VOID: ["OWNER", "MANAGER"],
+};
+export const canSetItemStatus = (role: Role, status: ItemStep) => STEP_ROLES[status].includes(role);
+export const canDecideOrders = (role: Role) => (ORDER_DECIDERS as readonly Role[]).includes(role);
+export const canCloseChecks = (role: Role) => (CHECK_CLOSERS as readonly Role[]).includes(role);
+
+// Several items at once: "everything in this order is ready" is one tap and one request
+export const setItemStatusSchema = z.object({
+  itemIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_ORDER_LINES)
+    .transform((ids) => [...new Set(ids)]),
+  status: itemStatusSchema.exclude(["NEW"]),
+});
+
 export const openCheckSchema = z.object({ tableId: z.uuid() });
 
 export const checkSchema = z.object({
@@ -96,12 +128,18 @@ export const checkSchema = z.object({
 export const staffOrderSchema = guestOrderSchema.extend({
   tableId: z.uuid(),
   tableName: z.string(),
-  items: z.array(orderItemSchema.extend({ vatRate: vatRateSchema })),
+  items: z.array(orderItemSchema.extend({ vatRate: vatRateSchema, station: stationSchema, status: itemStatusSchema })),
 });
-export const staffOrdersSchema = z.object({ checks: z.array(checkSchema), orders: z.array(staffOrderSchema) });
+export const staffOrdersSchema = z.object({
+  // The server's clock: waiting times stay right on a tablet whose own clock is off
+  now: z.iso.datetime(),
+  checks: z.array(checkSchema),
+  orders: z.array(staffOrderSchema),
+});
 
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type JoinTableInput = z.infer<typeof joinTableSchema>;
+export type SetItemStatusInput = z.infer<typeof setItemStatusSchema>;
 export type OpenCheckInput = z.infer<typeof openCheckSchema>;
 export type OrderState = z.infer<typeof orderStateSchema>;
 export type GuestOrder = z.infer<typeof guestOrderSchema>;

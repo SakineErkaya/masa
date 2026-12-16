@@ -1,5 +1,12 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
-import { openCheckSchema, type OpenCheckInput } from "@repo/shared/ordering";
+import {
+  CHECK_CLOSERS,
+  openCheckSchema,
+  ORDER_DECIDERS,
+  setItemStatusSchema,
+  type OpenCheckInput,
+  type SetItemStatusInput,
+} from "@repo/shared/ordering";
 import { ZodValidationPipe } from "../../../shared/validation/zod-validation.pipe";
 import type { AccessTokenPayload } from "../../identity/access-token";
 import { Roles } from "../../identity/auth.decorators";
@@ -17,21 +24,31 @@ export class StaffOrdersController {
   }
 
   @Post("orders/:id/accept")
-  @Roles("OWNER", "MANAGER", "WAITER", "CASHIER")
+  @Roles(...ORDER_DECIDERS)
   @HttpCode(204)
   accept(@CurrentUser() user: AccessTokenPayload, @Param("id", ParseUUIDPipe) id: string) {
     return this.orders.accept(user.restaurantId, id, user.sub);
   }
 
   @Post("orders/:id/reject")
-  @Roles("OWNER", "MANAGER", "WAITER", "CASHIER")
+  @Roles(...ORDER_DECIDERS)
   @HttpCode(204)
   reject(@CurrentUser() user: AccessTokenPayload, @Param("id", ParseUUIDPipe) id: string) {
     return this.orders.reject(user.restaurantId, id);
   }
 
+  // Which roles may do it depends on the new status, so the service decides, not @Roles()
+  @Post("orders/items/status")
+  @HttpCode(204)
+  setItemStatus(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body(new ZodValidationPipe(setItemStatusSchema)) body: SetItemStatusInput,
+  ) {
+    return this.orders.setItemStatus(user.restaurantId, user.role, body);
+  }
+
   @Post("checks")
-  @Roles("OWNER", "MANAGER", "WAITER", "CASHIER")
+  @Roles(...ORDER_DECIDERS)
   @HttpCode(200)
   openCheck(
     @CurrentUser() user: AccessTokenPayload,
@@ -40,9 +57,8 @@ export class StaffOrdersController {
     return this.orders.openCheck(user.restaurantId, body.tableId, user.sub);
   }
 
-  // Closing will mean "paid" once billing exists, so not for waiters
   @Post("checks/:id/close")
-  @Roles("OWNER", "MANAGER", "CASHIER")
+  @Roles(...CHECK_CLOSERS)
   @HttpCode(204)
   closeCheck(@CurrentUser() user: AccessTokenPayload, @Param("id", ParseUUIDPipe) id: string) {
     return this.orders.closeCheck(user.restaurantId, id);

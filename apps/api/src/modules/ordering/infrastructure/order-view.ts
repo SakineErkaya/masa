@@ -18,6 +18,7 @@ export const orderFields = {
       quantity: true,
       unitPriceKurus: true,
       vatRate: true,
+      station: true,
       modifiers: true,
       status: true,
     },
@@ -34,17 +35,18 @@ function stateOf(order: OrderRow): OrderState {
   return orderProgress(order.items.map((item) => item.status));
 }
 
-// Database row -> what both the guest's and the staff's screens show
+// Database row -> what both the guest's and the staff's screens show. Each side's schema then
+// keeps its own fields: guests never get station, VAT rate or item status.
 export function toOrderView(order: OrderRow) {
   return {
     id: order.id,
     state: stateOf(order),
     createdAt: order.createdAt.toISOString(),
     totalKurus: totalKurus(order.items.filter((item) => item.status !== "VOID")),
-    items: order.items.map(({ modifiers, status, ...item }) => ({
+    items: order.items.map(({ modifiers, ...item }) => ({
       ...item,
       choices: modifiersSchema.parse(modifiers).map(({ name }) => name),
-      isCancelled: status === "VOID",
+      isCancelled: item.status === "VOID",
     })),
   } satisfies GuestOrder;
 }

@@ -66,6 +66,15 @@ describe("ordering", () => {
     await staffPost(`orders/${(sent.body as GuestTableState).orders[0]?.id}/accept`).expect(204);
     return phone;
   }
+  const setStatus = (status: string, itemIds: (string | undefined)[], as = staff) =>
+    staffPost("orders/items/status", { status, itemIds }, as);
+  const itemIdsNow = async () => (await staffList()).orders.flatMap((order) => order.items.map((item) => item.id));
+  async function serveEverything() {
+    const ids = await itemIdsNow();
+    for (const status of ["FIRED", "READY", "SERVED"]) await setStatus(status, ids).expect(204);
+  }
+  const memberCookie = async (role: "KITCHEN" | "WAITER" | "CASHIER") =>
+    loginCookie(app, (await seedMember(app, restaurantId, role, `${role.toLowerCase()}@example.com`)).email);
   const codeOf = async (phone: { state: () => Promise<GuestTableState> }) => (await phone.state()).joinCode ?? "";
   const wrong = (code: string) => (code === "0000" ? "0001" : "0000");
 
@@ -217,6 +226,7 @@ describe("ordering", () => {
     it("dies with the check, together with every phone's admission", async () => {
       const phone = await admittedPhone();
       const code = await codeOf(phone);
+      await serveEverything();
       await staffPost(`checks/${(await staffList()).checks[0]?.id}/close`).expect(204);
       expect(await phone.state()).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, orders: [] });
       await (await newPhone()).join(code).expect(409);
@@ -270,9 +280,7 @@ describe("ordering", () => {
       const phone = await newPhone();
       await phone.order().expect(200);
       const id = (await staffList()).orders[0]?.id;
-      const as = async (role: "KITCHEN" | "WAITER") =>
-        loginCookie(app, (await seedMember(app, restaurantId, role, `${role.toLowerCase()}@example.com`)).email);
-      const [kitchen, waiter] = [await as("KITCHEN"), await as("WAITER")];
+      const [kitchen, waiter] = [await memberCookie("KITCHEN"), await memberCookie("WAITER")];
       await staffPost(`orders/${id}/accept`, undefined, kitchen).expect(403);
       await staffPost(`orders/${id}/accept`, undefined, waiter).expect(204);
       await staffPost(`checks/${(await staffList()).checks[0]?.id}/close`, undefined, waiter).expect(403);
@@ -283,10 +291,83 @@ describe("ordering", () => {
       await admittedPhone();
       const { orders, checks } = await staffList();
       const stranger = await loginCookie(app, (await seedOwner(app, "other@example.com")).email);
-      expect((await http().get("/api/orders").set("Cookie", stranger).expect(200)).body).toEqual({ checks: [], orders: [] });
+      expect((await http().get("/api/orders").set("Cookie", stranger).expect(200)).body).toMatchObject({ checks: [], orders: [] });
       await staffPost(`orders/${orders[0]?.id}/reject`, undefined, stranger).expect(404);
       await staffPost(`checks/${checks[0]?.id}/close`, undefined, stranger).expect(404);
       await staffPost("checks", { tableId }, stranger).expect(404);
+      await setStatus("FIRED", [orders[0]?.items[0]?.id], stranger).expect(409);
+      expect((await http().get("/api/tables").set("Cookie", stranger).expect(200)).body).toEqual({ tables: [] });
     });
+  });
+
+  describe("item status", () => {
+    it("moves items step by step, and the guest follows", async () => {
+      const phone = await admittedPhone();
+      const ids = await itemIdsNow();
+      const stateNow = async () => (await phone.state()).orders[0]?.state;
+      await setStatus("READY", ids).expect(409); // skipping a step
+      for (const [status, state] of [
+        ["FIRED", "PREPARING"],
+        ["READY", "READY"],
+        ["SERVED", "SERVED"],
+      ] as const) {
+        await setStatus(status, ids).expect(204);
+        expect(await stateNow()).toBe(state);
+      }
+      await setStatus("VOID", ids).expect(409); // already on the table
+    });
+
+    it("changes all the items or none", async () => {
+      const phone = await admittedPhone();
+      const [first] = await itemIdsNow();
+      await phone.order().expect(200);
+      await setStatus("FIRED", [first]).expect(204);
+      await setStatus("FIRED", await itemIdsNow()).expect(409);
+      const statuses = (await staffList()).orders.flatMap((order) => order.items.map((item) => item.status));
+      expect(statuses).toEqual(["FIRED", "NEW"]);
+    });
+
+    it("lets one of two simultaneous taps through", async () => {
+      await admittedPhone();
+      const ids = await itemIdsNow();
+      const results = await Promise.all([setStatus("FIRED", ids), setStatus("FIRED", ids)]);
+      expect(results.map((r) => r.status).sort()).toEqual([204, 409]);
+    });
+
+    it("won't cook an order nobody approved", async () => {
+      const phone = await newPhone();
+      await phone.order().expect(200);
+      await setStatus("FIRED", await itemIdsNow()).expect(409);
+    });
+
+    it("takes a cancelled item off the total; only managers may cancel", async () => {
+      const phone = await admittedPhone();
+      const ids = await itemIdsNow();
+      await setStatus("VOID", ids, await memberCookie("WAITER")).expect(403);
+      await setStatus("SERVED", ids, await memberCookie("KITCHEN")).expect(403);
+      await setStatus("VOID", ids).expect(204);
+      expect((await phone.state()).orders[0]).toMatchObject({
+        state: "CANCELLED",
+        totalKurus: 0,
+        items: [{ isCancelled: true }],
+      });
+    });
+
+    it("keeps a table open until everything is served or cancelled", async () => {
+      await admittedPhone();
+      const checkId = (await staffList()).checks[0]?.id;
+      const refused = await staffPost(`checks/${checkId}/close`).expect(409);
+      expect((refused.body as { message: string }).message).toContain("1 ürün");
+      await serveEverything();
+      await staffPost(`checks/${checkId}/close`).expect(204);
+    });
+  });
+
+  it("lists active tables in floor order, without their QR codes", async () => {
+    await db.table.create({ data: { restaurantId, name: "Eski", code: "old-table", archivedAt: new Date() } });
+    await db.table.create({ data: { restaurantId, name: "Masa 8", code: "table-eight", position: 1 } });
+    const { body } = await http().get("/api/tables").set("Cookie", await memberCookie("CASHIER")).expect(200);
+    expect(body).toEqual({ tables: [{ id: tableId, name: "Masa 7" }, { id: expect.any(String), name: "Masa 8" }] });
+    await http().get("/api/tables").expect(401);
   });
 });
