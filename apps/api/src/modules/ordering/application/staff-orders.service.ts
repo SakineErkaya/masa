@@ -1,7 +1,16 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { checkSchema, staffOrdersSchema, type Check, type StaffOrders } from "@repo/shared/ordering";
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import type { Role } from "@repo/shared/auth";
+import {
+  canSetItemStatus,
+  checkSchema,
+  staffOrdersSchema,
+  type Check,
+  type SetItemStatusInput,
+  type StaffOrders,
+} from "@repo/shared/ordering";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { TablesService } from "../../floor/tables.service";
+import { statesBefore } from "../domain/item-status";
 import { CheckRepository } from "../infrastructure/check-repository";
 import { orderFields, toOrderView } from "../infrastructure/order-view";
 
@@ -31,6 +40,7 @@ export class StaffOrdersService {
     const names = await this.tables.namesById(restaurantId, [...checks, ...orders].map((row) => row.tableId));
     const tableName = (tableId: string) => names.get(tableId) ?? "";
     return staffOrdersSchema.parse({
+      now: new Date().toISOString(),
       checks: checks.map((check) => ({
         ...check,
         openedAt: check.openedAt.toISOString(),
@@ -69,6 +79,27 @@ export class StaffOrdersService {
     if (count === 0) throw alreadyDecided();
   }
 
+  // All or nothing. The condition is part of the UPDATE itself, so when two people tap the same
+  // button only one of them moves the items; the other one hears about it instead of skipping a step.
+  async setItemStatus(restaurantId: string, role: Role, { itemIds, status }: SetItemStatusInput): Promise<void> {
+    if (!canSetItemStatus(role, status)) throw new ForbiddenException();
+    await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+      const { count } = await tx.orderItem.updateMany({
+        where: {
+          id: { in: itemIds },
+          restaurantId,
+          status: { in: statesBefore(status) },
+          // Nothing is cooked for an order nobody approved, and a closed bill doesn't change
+          order: { check: { status: "OPEN" } },
+        },
+        data: { status },
+      });
+      if (count !== itemIds.length) {
+        throw new ConflictException("Sipariş bu arada değişti. Güncel hâline bakıp tekrar deneyin.");
+      }
+    });
+  }
+
   // For seating guests: staff read the code out and no order needs approval.
   // Opening an open table returns the check it already has.
   async openCheck(restaurantId: string, tableId: string, userId: string): Promise<Check> {
@@ -82,11 +113,22 @@ export class StaffOrdersService {
 
   // Ends the sitting: the code and every phone's admission stop working with it
   async closeCheck(restaurantId: string, checkId: string): Promise<void> {
-    const { count } = await this.prisma.forTenant(restaurantId).check.updateMany({
-      where: { id: checkId, restaurantId, status: "OPEN" },
-      data: { status: "CLOSED", closedAt: new Date() },
+    const found = await this.prisma
+      .forTenant(restaurantId)
+      .check.findFirst({ where: { id: checkId, restaurantId, status: "OPEN" }, select: { tableId: true } });
+    if (!found) throw new NotFoundException();
+    await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+      // Locked, so no order can slip in between counting and closing
+      const check = await this.checks.lockOpen(tx, restaurantId, found.tableId);
+      if (check?.id !== checkId) throw new NotFoundException();
+      const unserved = await tx.orderItem.count({
+        where: { restaurantId, order: { checkId }, status: { in: ["NEW", "FIRED", "READY"] } },
+      });
+      if (unserved > 0) {
+        throw new ConflictException(`Masada servis edilmemiş ${unserved} ürün var. Önce servis edin veya iptal ettirin.`);
+      }
+      await tx.check.update({ where: { id: checkId }, data: { status: "CLOSED", closedAt: new Date() } });
     });
-    if (count === 0) throw new NotFoundException();
   }
 
   private async findOrder(restaurantId: string, id: string) {

@@ -1,4 +1,4 @@
-export type ItemStatus = "NEW" | "FIRED" | "READY" | "SERVED" | "VOID";
+import type { ItemStatus } from "@repo/shared/ordering";
 
 // Forward only. VOID is possible until the plate is on the table; after that it is a matter for the bill.
 const NEXT: Record<ItemStatus, readonly ItemStatus[]> = {
@@ -10,6 +10,10 @@ const NEXT: Record<ItemStatus, readonly ItemStatus[]> = {
 };
 
 export const canMove = (from: ItemStatus, to: ItemStatus) => NEXT[from].includes(to);
+
+// The states an item may come from, to ask the database for exactly those rows
+export const statesBefore = (to: ItemStatus) =>
+  (Object.keys(NEXT) as ItemStatus[]).filter((from) => canMove(from, to));
 
 export type OrderProgress = "RECEIVED" | "PREPARING" | "READY" | "SERVED" | "CANCELLED";
 

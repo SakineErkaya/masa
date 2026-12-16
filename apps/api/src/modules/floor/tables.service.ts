@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { publicTableSchema, type PublicTable } from "@repo/shared/floor";
+import { publicTableSchema, type PublicTable, type Tables } from "@repo/shared/floor";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import { RestaurantsService } from "../tenancy/restaurants.service";
 import { isTableCode } from "./domain/table-code";
@@ -41,6 +41,15 @@ export class TablesService {
     });
     if (!table) throw new NotFoundException();
     return table;
+  }
+
+  async list(restaurantId: string): Promise<Tables> {
+    const tables = await this.prisma.forTenant(restaurantId).table.findMany({
+      where: { restaurantId, archivedAt: null },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      select: { id: true, name: true },
+    });
+    return { tables };
   }
 
   // Archived tables too: an order keeps its table's name
