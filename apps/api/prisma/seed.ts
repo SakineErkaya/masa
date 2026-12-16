@@ -1,5 +1,8 @@
+import { ConfigService } from "@nestjs/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { validateEnv } from "../src/shared/config/env";
+import { createImageStorage } from "../src/shared/storage/storage.module";
 import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "./demo-data";
 
 // Run with: pnpm db:seed (prisma db seed -> tsx prisma/seed.ts)
@@ -13,7 +16,9 @@ async function main() {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
-    const { restaurant } = await seedDemo(prisma);
+    // The same storage the API uses, or it would not find the photos
+    const storage = createImageStorage(new ConfigService(validateEnv(process.env)));
+    const { restaurant } = await seedDemo(prisma, storage);
     console.log(`Seeded "${restaurant.name}" (slug: ${restaurant.slug}). Demo logins, password "${DEMO_PASSWORD}":`);
     for (const staff of DEMO_STAFF) console.log(`  ${staff.role.padEnd(8)} ${staff.email}`);
   } finally {
