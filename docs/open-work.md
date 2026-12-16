@@ -12,11 +12,13 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Misafir menüsünün JavaScript boyutu (yaklaşık 358 KB gzip): pencereler geç yüklensin, yavaş bağlantıda ölçülsün.
 
 ## Sipariş
-- [ ] Sipariş takibi "hazırlanıyor" ve "hazır" görünümlerini destekliyor, ama bu durumlara geçiren uçlar ve panel henüz yok.
 - [ ] Yanıtı tamamen kaybolan siparişin ürünleri telefonun listesinde kalıyor. 10 dakika içinde aynı liste gönderilirse ikinci sipariş oluşmaz; sonra gönderilirse yeni sipariş sayılır.
 - [ ] Adisyon kapanınca sipariş misafirin telefonundan kayboluyor; kapanış ya da teşekkür ekranı yok.
-- [ ] Panel "Siparişler" sayfası; hazırlanıyor, hazır, servis edildi ve iptal uçları.
-- [ ] Adisyon kapatma ödemeyi ve servis edilmemiş ürünleri kontrol etmiyor (`billing` ile).
+- [ ] İptal nedeni, iptal eden kişi ve adım saatleri (hazırlanma, servis) saklanmıyor; raporlar ve mutfak süreleri için gerekecek.
+- [ ] Yeni sipariş yalnızca "Siparişler" sayfasında ve sekme başlığında görünüyor; sesli uyarı ve diğer panel sayfalarında sayı yok.
+- [ ] Yanlışlıkla ilerletilen ürün geri alınamıyor.
+- [ ] Masaya göre toplam hesap panelde yok, siparişler ayrı satırlarda (`billing` ile).
+- [ ] Adisyon kapatma ödemeyi kontrol etmiyor (`billing` ile).
 - [ ] Adisyon kapatılmazsa masadan kalkan misafirin telefonu sipariş vermeye devam edebilir. Uzun süre açık kalan adisyon için uyarı düşünülecek.
 - [ ] Misafir yalnızca kendi telefonunun siparişlerini görüyor; masanın tamamı ve toplam hesap sonra.
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
@@ -28,7 +30,7 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] İstenirse: her dokunuşta değişen NFC etiketi (NTAG 424 DNA), aynı oturum modeliyle.
 
 ## Masalar
-- [ ] Panelde masa yönetimi, salon planı, QR çıktısı, QR kodunu yenileme.
+- [ ] Panelde masa ekleme ve düzenleme, salon planı, QR çıktısı, QR kodunu yenileme.
 
 ## Mutfak
 - [ ] Mutfak ekranı ve tablete PIN ile giriş.

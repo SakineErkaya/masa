@@ -65,4 +65,14 @@ Projede verilen kararlar, gerekçeleri ve elenen seçenekler. Her yeni karar ilg
 
 **Siparişin durumu saklanmaz, satırlardan hesaplanır.** İki yerde tutulan durum er geç birbirini tutmaz.
 
+**Ürünler tek uçtan ve topluca ilerler** (`POST /orders/items/status`): ya hepsi değişir ya hiçbiri. Beklenen önceki durum `UPDATE` koşulunun içindedir; iki kişi aynı düğmeye basarsa biri geçer, diğeri 409 alır. Önce okuyup sonra yazan kodda ürün bir adım atlayabilirdi.
+
+**Durum sipariş değil ürün üzerindedir,** çünkü çorba hazırken ızgara sürebilir. Listedeki tek düğme yalnızca en geride kalan ürünleri ilerletir.
+
+**Kim neyi yapabilir kuralı `packages/shared`'dadır.** API onunla reddeder, panel onunla düğmeyi gizler; iki ayrı liste zamanla ayrışırdı. Güvenlik yalnızca API'dedir. İptal hesabı düşürdüğü için sahip ve müdürdedir.
+
+**Servis edilmemiş ürün varken masa kapanmaz.** Sayma ve kapatma adisyon satırı kilitliyken yapılır, araya yeni sipariş giremez.
+
+**Bekleme süresi sunucu saatiyle hesaplanır;** saati yanlış bir tablet yanlış süre göstermez.
+
 **Modül sınırı:** `ordering` masa ve menü tablolarını okumaz, `TablesService` ve `MenuService`'i çağırır. Kurallar `domain/` içinde saf TypeScript'tir ve veritabanı olmadan test edilir.
