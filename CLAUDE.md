@@ -62,7 +62,8 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 
 - Her tabloda `restaurantId` bulunur; sorgular her zaman buna göre filtrelenir (`User` bilerek global).
 - RLS (ikinci savunma hattı): `restaurantId` taşıyan her yeni tablo, kendi migration'ında `ENABLE ROW LEVEL SECURITY` + `CREATE POLICY tenant_isolation ... USING ("restaurantId" = app_current_restaurant_id())` ekler ve `test/rls.e2e-spec.ts`'e bir kontrol eklenir.
-- Kullanıcı adına sorgular `PrismaService.forTenant(restaurantId)` (tek sorgu) veya `tenantTransaction(restaurantId, fn)` (çok adımlı, ham SQL) ile çalışır. `SystemPrismaService` RLS'i atlar: yalnızca restoran henüz belli değilken (kayıt, giriş, refresh) kullanılır.
+- Kullanıcı adına sorgular `PrismaService.forTenant(restaurantId)` (tek sorgu) veya `tenantTransaction(restaurantId, fn)` (çok adımlı, ham SQL) ile çalışır. `SystemPrismaService` RLS'i atlar: yalnızca restoran henüz belli değilken (kayıt, giriş, refresh, misafirin slug'ından restoran bulma) kullanılır.
+- Misafire açık uçlar `/api/public/...` altında, ayrı `@Public()` controller'dadır; yanıt `packages/shared`'daki public şemadan `parse` edilerek geçer (listede olmayan alan dışarı çıkmaz).
 - API veritabanına `masa_app` (RLS'e tabi) ve `masa_system` rolleriyle bağlanır; sahip rol (`DATABASE_URL`) yalnızca migration ve seed içindir.
 - Para tutarları kuruş cinsinden tam sayı (integer); asla float kullanılmaz.
 - Sipariş gönderimi Idempotency-Key ile tekrar edilebilir (idempotent) olmalı.
@@ -101,7 +102,8 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - FSD notu: kod tek sayfada kullanılıyorsa o sayfanın slice'ında durur (Steiger `insignificant-slice`); ikinci kullanıcı gelince (ör. QR menü) `entities/menu`'ye çıkarılır
 - [x] Tasarım token'ları (patlıcan paleti, Ysabeau Office, mutfak süre renkleri) ve panel sayfa standardı; panel özeti menü verisinden (`entities/menu/model/menu-summary.ts`), panelde ciro ve haftalık satış grafikleri şimdilik örnek veriyle (`_pages/dashboard/model/sample-sales.ts`, ekranda "Örnek veri" etiketli), sipariş/raporlama modülü gelince gerçek veriye bağlanacak
 - [x] Ürün fotoğrafı: `shared/storage` `ImageStorage` portu (yerelde disk `apps/api/uploads`, canlıda R2, e2e'de bellek; seçim `STORAGE_DRIVER`, canlıda `disk` reddedilir), `sharp` ile 1120/240 px kare WebP, `PUT`/`DELETE /menu/items/:id/image`, panelde `PhotoEditor`. Gerçek R2 ve Vercel üzerinden yükleme henüz denenmedi
-- [ ] QR müşteri menüsü (onaylı "Döner Tabla" yönü; prototip `docs/prototypes/doner-tabla`)
+- [x] Misafir menüsü API'si: `GET /public/restaurants/:slug/menu` (girişsiz, `publicMenuSchema`)
+- [ ] QR müşteri menüsü ekranı, `/m/<slug>` (onaylı "Döner Tabla" yönü; prototip `docs/prototypes/doner-tabla`)
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
 - [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`

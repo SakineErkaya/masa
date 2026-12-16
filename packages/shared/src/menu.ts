@@ -151,6 +151,32 @@ export const menuSchema = z.object({
   ),
 });
 
+// What a guest gets without signing in (GET /public/restaurants/:slug/menu). The API parses its
+// answer with this schema, which drops every field not listed here. pick(), not omit(): a field
+// added to the panel's menu later stays private until it is listed here on purpose.
+const publicModifierSchema = modifierSchema.pick({ id: true, name: true, priceDeltaKurus: true, isAvailable: true });
+const publicModifierGroupSchema = modifierGroupSchema
+  .pick({ id: true, name: true, minSelect: true, maxSelect: true })
+  .extend({ modifiers: z.array(publicModifierSchema) });
+const publicMenuItemSchema = menuItemSchema
+  .pick({
+    id: true,
+    name: true,
+    description: true,
+    priceKurus: true,
+    allergens: true,
+    isAvailable: true,
+    image: true,
+  })
+  .extend({ modifierGroups: z.array(publicModifierGroupSchema) });
+export const publicMenuSchema = z.object({
+  restaurant: z.object({ name: z.string(), currency: z.string() }),
+  // In display order; categories without items are left out
+  categories: z.array(
+    categorySchema.pick({ id: true, name: true }).extend({ items: z.array(publicMenuItemSchema) }),
+  ),
+});
+
 export type Station = z.infer<typeof stationSchema>;
 export type Allergen = z.infer<typeof allergenSchema>;
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
@@ -160,6 +186,7 @@ export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type MenuItem = z.infer<typeof menuItemSchema>;
 export type Menu = z.infer<typeof menuSchema>;
+export type PublicMenu = z.infer<typeof publicMenuSchema>;
 export type CreateModifierGroupInput = z.infer<typeof createModifierGroupSchema>;
 export type UpdateModifierGroupInput = z.infer<typeof updateModifierGroupSchema>;
 export type CreateModifierInput = z.infer<typeof createModifierSchema>;

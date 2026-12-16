@@ -18,6 +18,12 @@ export function slugify(input: string): string {
   return slug || "restaurant";
 }
 
+// Only checks length and characters, so callers can skip the database for junk addresses.
+// Dashes may repeat: withRandomSuffix() can cut a name right after one.
+export function isSlug(input: string): boolean {
+  return input.length <= MAX_LENGTH && /^[a-z0-9-]+$/.test(input);
+}
+
 // "lezzet-duragi" -> "lezzet-duragi-k3x9"; used when the plain slug is taken
 export function withRandomSuffix(slug: string): string {
   const suffix = Math.random().toString(36).slice(2, 6).padEnd(4, "0");

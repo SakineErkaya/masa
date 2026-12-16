@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slugify, withRandomSuffix } from "./slugify";
+import { isSlug, slugify, withRandomSuffix } from "./slugify";
 
 describe("slugify", () => {
   it("transliterates Turkish letters, including dotless and dotted i", () => {
@@ -26,5 +26,19 @@ describe("withRandomSuffix", () => {
   it("appends a 4-char suffix and stays within 50 chars", () => {
     const slug = withRandomSuffix("x".repeat(50));
     expect(slug).toMatch(/^x{45}-[a-z0-9]{4}$/);
+  });
+});
+
+describe("isSlug", () => {
+  it("accepts everything the functions above produce", () => {
+    expect(isSlug(slugify("Lezzet Durağı"))).toBe(true);
+    // Cut right after the dash: "aaa...a--k3x9"
+    const cutAtDash = withRandomSuffix(`${"a".repeat(44)}-bbbb`);
+    expect(cutAtDash).toContain("--");
+    expect(isSlug(cutAtDash)).toBe(true);
+  });
+
+  it.each(["", "Demo", "a b", "a/b", "a\0b", "a".repeat(51)])("rejects %j", (input) => {
+    expect(isSlug(input)).toBe(false);
   });
 });
