@@ -1,8 +1,46 @@
+import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaService } from "../src/shared/prisma/prisma.service";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, resetDatabase } from "./helpers";
+
+// The smallest complete order: table, open check, admitted phone, one item
+async function createAcceptedOrder(db: SystemPrismaService, restaurantId: string) {
+  const category = await db.category.create({ data: { restaurantId, name: "c" } });
+  const item = await db.menuItem.create({
+    data: { restaurantId, categoryId: category.id, name: "i", priceKurus: 100, vatRate: 10, station: "HOT" },
+  });
+  const table = await db.table.create({ data: { restaurantId, name: "Masa 1", code: "same-code" } });
+  const check = await db.check.create({ data: { restaurantId, tableId: table.id, joinCode: "0427" } });
+  const session = await db.guestSession.create({
+    data: { restaurantId, tableId: table.id, checkId: check.id, tokenHash: "same-hash" },
+  });
+  const order = await db.order.create({
+    data: {
+      restaurantId,
+      tableId: table.id,
+      checkId: check.id,
+      guestSessionId: session.id,
+      idempotencyKey: randomUUID(),
+      status: "ACCEPTED",
+      decidedAt: new Date(),
+    },
+  });
+  await db.orderItem.create({
+    data: {
+      restaurantId,
+      orderId: order.id,
+      menuItemId: item.id,
+      name: "i",
+      unitPriceKurus: 100,
+      vatRate: 10,
+      station: "HOT",
+      quantity: 1,
+      position: 0,
+    },
+  });
+}
 
 // Row-level security, checked against the real database through the API's own client
 describe("row-level security", () => {
@@ -135,6 +173,20 @@ describe("row-level security", () => {
       await system.table.create({ data: { restaurantId: restaurant.id, name: "Masa 1", code: "same-code" } });
     }
     expect((await prisma.forTenant(a.id).table.findMany()).map((t) => t.restaurantId)).toEqual([a.id]);
+  });
+
+  it("isolates the ordering tables", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const { id: restaurantId } of [a, b]) await createAcceptedOrder(system, restaurantId);
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [
+      await tenant.check.findMany(),
+      await tenant.guestSession.findMany(),
+      await tenant.order.findMany(),
+      await tenant.orderItem.findMany(),
+    ]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
   });
 
   it("scopes interactive transactions with tenantTransaction", async () => {
