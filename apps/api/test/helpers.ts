@@ -1,4 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { Client } from "pg";
 import request, { type Response } from "supertest";
@@ -6,11 +7,16 @@ import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.setup";
 import { PasswordService } from "../src/modules/identity/password.service";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
+import { ImageStorage } from "../src/shared/storage/image-storage";
+import { MemoryImageStorage } from "./memory-image-storage";
 import { assertTestDatabase } from "./test-database";
 
 export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = configureApp(moduleRef.createNestApplication());
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(ImageStorage)
+    .useValue(new MemoryImageStorage())
+    .compile();
+  const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>());
   await app.init();
   return app;
 }
