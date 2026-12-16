@@ -1,12 +1,13 @@
 "use client";
 
-import { BookOpenIcon, LayoutDashboardIcon } from "lucide-react";
+import { BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
 const links = [
   { href: "/dashboard", label: "Panel", icon: LayoutDashboardIcon },
+  { href: "/dashboard/orders", label: "Siparişler", icon: ReceiptTextIcon },
   { href: "/dashboard/menu", label: "Menü", icon: BookOpenIcon },
 ];
 
