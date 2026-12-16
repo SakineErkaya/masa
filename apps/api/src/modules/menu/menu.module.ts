@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 import { StorageModule } from "../../shared/storage/storage.module";
+import { ItemImagesController } from "./item-images.controller";
+import { ItemImagesService } from "./item-images.service";
 import { MenuItemsService } from "./menu-items.service";
 import { MenuController } from "./menu.controller";
 import { MenuService } from "./menu.service";
@@ -10,8 +12,8 @@ import { ModifiersService } from "./modifiers.service";
 // module later, which must not read menu tables directly.
 @Module({
   imports: [StorageModule],
-  controllers: [MenuController, ModifiersController],
-  providers: [MenuService, MenuItemsService, ModifiersService],
+  controllers: [MenuController, ItemImagesController, ModifiersController],
+  providers: [MenuService, MenuItemsService, ItemImagesService, ModifiersService],
   exports: [MenuService],
 })
 export class MenuModule {}
