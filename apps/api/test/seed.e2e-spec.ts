@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DEMO_MENU, DEMO_MODIFIER_GROUPS, DEMO_PASSWORD, DEMO_PHOTOS, DEMO_STAFF, seedDemo } from "../prisma/demo-data";
+import { DEMO_MENU, DEMO_MODIFIER_GROUPS, DEMO_PASSWORD, DEMO_PHOTOS, DEMO_STAFF, DEMO_TABLES, seedDemo } from "../prisma/demo-data";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { ImageStorage } from "../src/shared/storage/image-storage";
 import { createTestApp, resetDatabase } from "./helpers";
@@ -36,6 +36,7 @@ describe("demo seed", () => {
     expect(await prisma.modifier.count()).toBe(DEMO_MODIFIER_GROUPS.flatMap((g) => g.modifiers).length);
     // The seed skips item names it can't find, so a typo in DEMO_MODIFIER_GROUPS shows up here
     expect(await prisma.menuItemModifierGroup.count()).toBe(DEMO_MODIFIER_GROUPS.flatMap((g) => g.items).length);
+    expect(await prisma.table.count()).toBe(DEMO_TABLES.length);
     // Same for DEMO_PHOTOS; two files (full and thumbnail) per photo
     const photoCount = Object.keys(DEMO_PHOTOS).length;
     expect(await prisma.menuItem.count({ where: { imageKey: { not: null } } })).toBe(photoCount);

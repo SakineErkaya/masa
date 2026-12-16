@@ -22,11 +22,13 @@ import styles from "./turntable.module.css";
 type GuestMenuProps = {
   slug: string;
   restaurantName: string;
+  // null: the menu was opened without a table's QR
+  tableName: string | null;
   categories: GuestCategory[];
 };
 
 // Two views of one menu, the turntable and the overview ("Sofra"), above a shared dock
-export function GuestMenu({ slug, restaurantName, categories }: GuestMenuProps) {
+export function GuestMenu({ slug, restaurantName, tableName, categories }: GuestMenuProps) {
   const dishes = dishesOf(categories);
   const count = dishes.length;
   const wheel = useTurntable(count);
@@ -72,6 +74,7 @@ export function GuestMenu({ slug, restaurantName, categories }: GuestMenuProps) 
     <main ref={screen} className={styles.screen} style={{ backgroundColor: ground }}>
       <header className="flex h-11 shrink-0 gap-4 px-5.5 pt-5 text-base leading-6 font-semibold">
         <h1 className="min-w-0 flex-1 truncate">{restaurantName}</h1>
+        {tableName && <p className="max-w-1/2 shrink-0 truncate">{tableName}</p>}
       </header>
 
       <div className={styles.area}>

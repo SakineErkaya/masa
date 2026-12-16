@@ -128,6 +128,15 @@ describe("row-level security", () => {
     ).rejects.toThrow(/Foreign key constraint/);
   });
 
+  it("isolates the tables", async () => {
+    const system = app.get(SystemPrismaService);
+    // The same name and code in both: uniqueness is per restaurant
+    for (const restaurant of [a, b]) {
+      await system.table.create({ data: { restaurantId: restaurant.id, name: "Masa 1", code: "same-code" } });
+    }
+    expect((await prisma.forTenant(a.id).table.findMany()).map((t) => t.restaurantId)).toEqual([a.id]);
+  });
+
   it("scopes interactive transactions with tenantTransaction", async () => {
     const seen = await prisma.tenantTransaction(a.id, async (tx) => {
       await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });

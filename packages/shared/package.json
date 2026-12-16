@@ -8,6 +8,10 @@
       "types": "./src/auth.ts",
       "default": "./dist/auth.js"
     },
+    "./floor": {
+      "types": "./src/floor.ts",
+      "default": "./dist/floor.js"
+    },
     "./menu": {
       "types": "./src/menu.ts",
       "default": "./dist/menu.js"

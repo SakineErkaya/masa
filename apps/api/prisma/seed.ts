@@ -3,7 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { validateEnv } from "../src/shared/config/env";
 import { createImageStorage } from "../src/shared/storage/storage.module";
-import { DEMO_PASSWORD, DEMO_STAFF, seedDemo } from "./demo-data";
+import { DEMO_PASSWORD, DEMO_STAFF, DEMO_TABLES, seedDemo } from "./demo-data";
 
 // Run with: pnpm db:seed (prisma db seed -> tsx prisma/seed.ts)
 async function main() {
@@ -21,6 +21,7 @@ async function main() {
     const { restaurant } = await seedDemo(prisma, storage);
     console.log(`Seeded "${restaurant.name}" (slug: ${restaurant.slug}). Demo logins, password "${DEMO_PASSWORD}":`);
     for (const staff of DEMO_STAFF) console.log(`  ${staff.role.padEnd(8)} ${staff.email}`);
+    console.log(`Guest menu at a table: /m/${restaurant.slug}/${DEMO_TABLES[6]?.code}`);
   } finally {
     await prisma.$disconnect();
   }
