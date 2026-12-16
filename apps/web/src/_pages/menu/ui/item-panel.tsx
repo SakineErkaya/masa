@@ -13,6 +13,7 @@ import { allergenNames } from "../model/labels";
 import { ArchiveButton } from "./archive-button";
 import { AvailabilitySwitch } from "./availability-switch";
 import { ItemForm } from "./item-form";
+import { PhotoEditor } from "./photo-editor";
 import { PriceEditor } from "./price-editor";
 
 // Everything about one item. It opens as a summary; "Düzenle" swaps in the full form in place,
@@ -49,6 +50,7 @@ export function ItemPanel({
     <>
       <SheetHeader title={item.name} description={item.categoryName} />
       <SheetBody className="grid content-start gap-6">
+        <PhotoEditor item={item} editable={editable} />
         <PriceEditor item={item} editable={editable} />
 
         <div className="flex items-center justify-between rounded-lg bg-muted px-4 py-3">
