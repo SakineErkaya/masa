@@ -25,6 +25,7 @@ export async function GuestMenuPage({ params }: GuestMenuPageProps) {
       restaurantName={menu.restaurant.name}
       // An old QR still opens the menu; it only can't say which table this is
       tableName={code ? (table?.name ?? "Masa tanınmadı") : null}
+      tableCode={code && table ? code : null}
       categories={menu.categories}
     />
   );

@@ -23,6 +23,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Room for the order bar above the buttons */
+.screen[data-ordered] {
+  --dock: 17rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .screen {
     transition: background-color 500ms ease-out;
@@ -151,11 +156,19 @@
   padding: 0 0.875rem calc(1rem + env(safe-area-inset-bottom));
 }
 
+.orderBar {
+  flex: none;
+  margin-block: 0.25rem 0.375rem;
+}
+
 /* A short screen: no room for the row of small plates (hidden in MenuDock), the big one shrinks */
 @media (max-height: 43rem) {
   .screen {
     --text: 12rem;
     --dock: 8.25rem;
+  }
+  .screen[data-ordered] {
+    --dock: 12.25rem;
   }
   .dish {
     bottom: 1rem;
@@ -175,6 +188,16 @@
     --size: 50dvh;
     --dock: 5rem;
     --radius-wheel: calc(var(--size) * 2.05);
+  }
+  .screen[data-ordered] {
+    --size: 42dvh;
+    --dock: 8.25rem;
+  }
+  /* A row of its own, above the categories and the buttons that share the next one */
+  .orderBar {
+    order: -1;
+    grid-column: 1 / -1;
+    margin: 0;
   }
   .stage {
     flex-direction: row;

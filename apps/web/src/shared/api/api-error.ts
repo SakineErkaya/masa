@@ -13,6 +13,8 @@ export class ApiError extends Error {
     message: string,
     // Per-field validation messages, e.g. { email: ["Invalid email address"] }
     readonly fieldErrors: Record<string, string[]> = {},
+    // The whole answer, for endpoints that say more (e.g. why an order was refused)
+    readonly body: unknown = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -21,11 +23,13 @@ export class ApiError extends Error {
 
 export async function toApiError(res: Response): Promise<ApiError> {
   // The body may be empty or not JSON (e.g. a proxy error page): fall back to the status text
-  const parsed = errorBodySchema.safeParse(await res.json().catch(() => null));
+  const body: unknown = await res.json().catch(() => null);
+  const parsed = errorBodySchema.safeParse(body);
   const message = parsed.success ? parsed.data.message : undefined;
   return new ApiError(
     res.status,
     (Array.isArray(message) ? message.join(", ") : message) ?? res.statusText,
     parsed.success ? (parsed.data.errors ?? {}) : {},
+    body,
   );
 }
