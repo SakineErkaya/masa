@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import type { CreateCategoryInput, UpdateCategoryInput } from "@repo/shared/menu";
+import { publicMenuSchema, type CreateCategoryInput, type PublicMenu, type UpdateCategoryInput } from "@repo/shared/menu";
 import { isNotFound } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
 import { ImageStorage } from "../../shared/storage/image-storage";
+import { RestaurantsService } from "../tenancy/restaurants.service";
 import { menuItemFields, toMenuItem } from "./menu-item-view";
 import { modifierGroupFields } from "./modifiers.service";
 
@@ -18,6 +19,7 @@ export class MenuService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: ImageStorage,
+    private readonly restaurants: RestaurantsService,
   ) {}
 
   // The whole active menu in one call: categories, their items, and each item's choice groups
@@ -48,6 +50,16 @@ export class MenuService {
         })),
       })),
     };
+  }
+
+  // The same menu for a guest who scanned the QR code; parse() keeps only the public fields
+  async getPublicMenu(slug: string): Promise<PublicMenu> {
+    const restaurant = await this.restaurants.findBySlug(slug);
+    const { categories } = await this.getMenu(restaurant.id);
+    return publicMenuSchema.parse({
+      restaurant,
+      categories: categories.filter((category) => category.items.length > 0),
+    });
   }
 
   async createCategory(restaurantId: string, input: CreateCategoryInput) {
