@@ -1,4 +1,5 @@
 import { guestTableStateSchema, type PlaceOrderInput } from "@repo/shared/ordering";
+import { realtimeTicketSchema } from "@repo/shared/realtime";
 import { apiFetch, jsonBody } from "@/shared/api";
 
 // A table as its QR code names it
@@ -25,3 +26,7 @@ export function placeOrder(table: TableAddress, idempotencyKey: string, order: P
     headers: { ...init.headers, "idempotency-key": idempotencyKey },
   });
 }
+
+// Live updates of this table; needs the phone's session (it has one once it has sent an order)
+export const getTableTicket = (table: TableAddress) =>
+  apiFetch(`${pathOf(table)}/ticket`, realtimeTicketSchema, { method: "POST" });
