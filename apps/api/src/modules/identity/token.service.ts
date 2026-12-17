@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { SystemPrismaService } from "../../shared/prisma/system-prisma.service";
-import type { AccessTokenPayload } from "./access-token";
+import type { AccessTokenPayload, VerifiedAccessToken } from "./access-token";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -37,9 +37,12 @@ export class TokenService {
     return this.jwt.signAsync(payload);
   }
 
-  // Throws on a bad signature, wrong algorithm or expiry
-  verifyAccessToken(token: string): Promise<AccessTokenPayload> {
-    return this.jwt.verifyAsync<AccessTokenPayload>(token);
+  // Throws on a bad signature, wrong algorithm or expiry, and on any other kind of token signed
+  // with the same secret: a valid signature alone doesn't make something a login
+  async verifyAccessToken(token: string): Promise<VerifiedAccessToken> {
+    const payload = await this.jwt.verifyAsync<VerifiedAccessToken>(token);
+    if (payload.type !== "user") throw new UnauthorizedException();
+    return payload;
   }
 
   // A new login starts a new family

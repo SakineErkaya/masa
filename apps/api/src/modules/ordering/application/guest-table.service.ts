@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { guestTableStateSchema, type GuestTableState } from "@repo/shared/ordering";
+import { EventsService } from "../../../shared/events/events.service";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { TablesService } from "../../floor/tables.service";
 import { hashGuestToken, newGuestToken } from "../domain/guest-token";
@@ -16,6 +17,7 @@ export type GuestAddress = { slug: string; code: string; token: string | undefin
 export class GuestTableService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly tables: TablesService,
     private readonly checks: CheckRepository,
   ) {}
@@ -88,7 +90,7 @@ export class GuestTableService {
 
   async join(address: GuestAddress, guess: string): Promise<void> {
     const { restaurantId, tableId, sessionId } = await this.requireSession(address);
-    const result = await this.prisma.tenantTransaction(restaurantId, async (tx): Promise<JoinResult> => {
+    const result = await this.events.transaction(restaurantId, async (tx, record): Promise<JoinResult> => {
       const check = await this.checks.lockOpen(tx, restaurantId, tableId);
       // No open table looks the same as a wrong code
       if (!check) return "WRONG_CODE";
@@ -101,11 +103,19 @@ export class GuestTableService {
       }
       if (result === "ADMITTED") {
         await tx.guestSession.update({ where: { id: sessionId }, data: { checkId: check.id } });
-        // An order already waiting from this phone needs no approval any more
-        await tx.order.updateMany({
+        // An order already waiting from this phone needs no approval any more (one at most: the
+        // database allows a single PENDING order per phone)
+        const waiting = await tx.order.findFirst({
           where: { restaurantId, guestSessionId: sessionId, status: "PENDING" },
-          data: { status: "ACCEPTED", checkId: check.id, decidedAt: new Date() },
+          select: { id: true },
         });
+        if (waiting) {
+          await tx.order.update({
+            where: { id: waiting.id },
+            data: { status: "ACCEPTED", checkId: check.id, decidedAt: new Date() },
+          });
+          record({ type: "ORDER_ACCEPTED", tableId, payload: { orderId: waiting.id, checkId: check.id } });
+        }
       }
       return result;
     });

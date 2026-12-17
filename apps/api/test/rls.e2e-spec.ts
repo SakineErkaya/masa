@@ -189,6 +189,18 @@ describe("row-level security", () => {
     }
   });
 
+  it("isolates the event tables", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const { id: restaurantId } of [a, b]) {
+      await system.eventCounter.create({ data: { restaurantId, lastSeq: 1 } });
+      await system.event.create({ data: { restaurantId, seq: 1, type: "CHECK_OPENED", payload: {} } });
+    }
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [await tenant.event.findMany(), await tenant.eventCounter.findMany()]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
+  });
+
   it("scopes interactive transactions with tenantTransaction", async () => {
     const seen = await prisma.tenantTransaction(a.id, async (tx) => {
       await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });

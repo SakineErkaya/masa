@@ -7,6 +7,7 @@ import type { Env } from "../../../shared/config/env";
 import { validationError } from "../../../shared/validation/validation-error";
 import { ZodValidationPipe } from "../../../shared/validation/zod-validation.pipe";
 import { Public } from "../../identity/auth.decorators";
+import { TicketService } from "../../realtime/ticket.service";
 import { GuestTableService, type GuestAddress } from "../application/guest-table.service";
 import { PlaceOrderService } from "../application/place-order.service";
 
@@ -23,6 +24,7 @@ export class GuestOrdersController {
     private readonly guests: GuestTableService,
     private readonly orders: PlaceOrderService,
     private readonly config: ConfigService<Env, true>,
+    private readonly tickets: TicketService,
   ) {}
 
   @Get("state")
@@ -81,6 +83,15 @@ export class GuestOrdersController {
     if (!isUUID(idempotencyKey)) throw validationError({ "idempotency-key": ["Must be a UUID"] });
     await this.orders.place(address, idempotencyKey, body);
     return this.guests.getState(address);
+  }
+
+  // Live updates of this table only. Needs the phone's session, like ordering does: someone who
+  // only looks at the menu has nothing to follow.
+  @Post("ticket")
+  @HttpCode(200)
+  async ticket(@Param("slug") slug: string, @Param("code") code: string, @Req() req: Request) {
+    const { restaurantId, tableId } = await this.guests.requireSession(addressOf(slug, code, req));
+    return this.tickets.grant({ type: "guest", restaurantId, tableId });
   }
 }
 

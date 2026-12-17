@@ -40,6 +40,8 @@ model Restaurant {
   guestSessions      GuestSession[]
   orders             Order[]
   orderItems         OrderItem[]
+  events             Event[]
+  eventCounter       EventCounter?
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -386,4 +388,43 @@ model OrderItem {
 
   @@index([restaurantId, orderId, position])
   @@index([restaurantId, station, status])
+}
+
+// ─── Live updates ───────────────────────────────────────────────────────────
+
+enum EventType {
+  ORDER_PLACED
+  ORDER_ACCEPTED
+  ORDER_REJECTED
+  ITEMS_STATUS_CHANGED
+  CHECK_OPENED
+  CHECK_CLOSED
+}
+
+// What happened, written in the same transaction as the change itself (outbox). Sent to the
+// screens after the commit; a screen that missed some asks for them by number.
+model Event {
+  restaurantId String    @db.Uuid
+  // 1, 2, 3... per restaurant, without gaps: a screen that sees 7 after 5 knows it missed 6
+  seq          Int
+  type         EventType
+  // Whose guests hear about it; null when no table is involved. No foreign key: this is a
+  // log of the past and must not stop a table from being removed.
+  tableId      String?   @db.Uuid
+  // Ids only (thin events): screens ask the API for the current state
+  payload      Json
+  createdAt    DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([restaurantId, seq])
+}
+
+// The last number given out per restaurant. The row stays locked until the transaction ends,
+// so numbers are handed out (and become visible) strictly in order.
+model EventCounter {
+  restaurantId String @id @db.Uuid
+  lastSeq      Int
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }

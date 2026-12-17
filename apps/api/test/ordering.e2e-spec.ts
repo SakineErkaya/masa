@@ -3,6 +3,8 @@ import type { INestApplication } from "@nestjs/common";
 import type { GuestTableState, StaffOrders } from "@repo/shared/ordering";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { StoredEvent } from "../src/shared/events/append-events";
+import { EventBus } from "../src/shared/events/event-bus";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { createTestApp, getCookie, loginCookie, resetDatabase, seedMember, seedOwner } from "./helpers";
 
@@ -360,6 +362,91 @@ describe("ordering", () => {
       expect((refused.body as { message: string }).message).toContain("1 ürün");
       await serveEverything();
       await staffPost(`checks/${checkId}/close`).expect(204);
+    });
+  });
+
+  // Every change tells about itself: same transaction, numbered, addressed to its table
+  describe("events", () => {
+    const events = async () =>
+      (await db.event.findMany({ where: { restaurantId }, orderBy: { seq: "asc" } })).map(
+        ({ seq, type, tableId: table, payload }) => ({ seq, type, tableId: table, payload }),
+      );
+    const types = async () => (await events()).map((event) => event.type);
+
+    it("tells the whole story of a table, numbered from 1", async () => {
+      const phone = await newPhone();
+      const orderId = ((await phone.order().expect(200)).body as GuestTableState).orders[0]?.id;
+      await staffPost(`orders/${orderId}/accept`).expect(204);
+      await serveEverything();
+      const checkId = (await staffList()).checks[0]?.id;
+      await staffPost(`checks/${checkId}/close`).expect(204);
+
+      const itemIds = await db.orderItem.findMany({ select: { id: true } });
+      const items = (status: string) => ({ itemIds: itemIds.map((item) => item.id), status });
+      expect(await events()).toEqual([
+        { seq: 1, type: "ORDER_PLACED", tableId, payload: { orderId } },
+        { seq: 2, type: "CHECK_OPENED", tableId, payload: { checkId } },
+        { seq: 3, type: "ORDER_ACCEPTED", tableId, payload: { orderId, checkId } },
+        { seq: 4, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("FIRED") },
+        { seq: 5, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("READY") },
+        { seq: 6, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("SERVED") },
+        { seq: 7, type: "CHECK_CLOSED", tableId, payload: { checkId } },
+      ]);
+    });
+
+    it("writes nothing for a refused change or a repeated send", async () => {
+      const phone = await newPhone();
+      const key = randomUUID();
+      await phone.order(1, key).expect(200);
+      await phone.order(1, key).expect(200);
+      await phone.order(1, randomUUID(), 0).expect(409);
+      const orderId = (await staffList()).orders[0]?.id;
+      await staffPost(`orders/${orderId}/reject`).expect(204);
+      await staffPost(`orders/${orderId}/accept`).expect(409);
+      expect(await types()).toEqual(["ORDER_PLACED", "ORDER_REJECTED"]);
+    });
+
+    it("tells once that a table opened, however many approvals open it", async () => {
+      const [first, second] = await Promise.all([newPhone(), newPhone()]);
+      await Promise.all([first?.order().expect(200), second?.order().expect(200)]);
+      const ids = (await staffList()).orders.map((order) => order.id);
+      await Promise.all(ids.map((id) => staffPost(`orders/${id}/accept`).expect(204)));
+      await staffPost("checks", { tableId }).expect(200);
+      const opened = (await types()).filter((type) => type === "CHECK_OPENED");
+      expect(opened).toHaveLength(1);
+    });
+
+    it("tells when a friend's waiting order is accepted by the code", async () => {
+      const host = await admittedPhone();
+      const friend = await newPhone();
+      await friend.order().expect(200);
+      await friend.join(await codeOf(host)).expect(200);
+      expect((await types()).slice(-2)).toEqual(["ORDER_PLACED", "ORDER_ACCEPTED"]);
+    });
+
+    it("splits one tap over two tables into one event per table", async () => {
+      await admittedPhone();
+      await db.table.create({ data: { restaurantId, name: "Masa 8", code: "table-eight" } });
+      const other = await newPhone(base.replace("table-seven", "table-eight"));
+      await staffPost(`orders/${((await other.order().expect(200)).body as GuestTableState).orders[0]?.id}/accept`).expect(204);
+      await setStatus("FIRED", await itemIdsNow()).expect(204);
+
+      const fired = (await events()).filter((event) => event.type === "ITEMS_STATUS_CHANGED");
+      expect(fired.map((event) => event.tableId).sort()).toEqual(
+        [tableId, (await db.table.findFirstOrThrow({ where: { code: "table-eight" } })).id].sort(),
+      );
+      expect(fired.every((event) => (event.payload as { itemIds: string[] }).itemIds.length === 1)).toBe(true);
+    });
+
+    it("hands the events to listeners after they are stored", async () => {
+      const heard: StoredEvent[] = [];
+      const stop = app.get(EventBus).subscribe((published) => heard.push(...published));
+      try {
+        await (await newPhone()).order().expect(200);
+      } finally {
+        stop();
+      }
+      expect(heard).toEqual([{ restaurantId, seq: 1, type: "ORDER_PLACED", tableId, payload: expect.any(Object) }]);
     });
   });
 
