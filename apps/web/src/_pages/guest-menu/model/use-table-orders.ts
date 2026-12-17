@@ -1,15 +1,25 @@
 "use client";
 
 import { orderRefusalSchema, type GuestTableState, type OrderRefusal } from "@repo/shared/ordering";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
-import { fetchTableState, joinTable, placeOrder, startSession, type TableAddress } from "../api/table-orders";
+import { coalesce } from "@/shared/lib";
+import { useLiveUpdates } from "@/shared/realtime";
+import {
+  fetchTableState,
+  getTableTicket,
+  joinTable,
+  placeOrder,
+  startSession,
+  type TableAddress,
+} from "../api/table-orders";
 import type { SavedLine } from "./guest-list";
 import { isLive } from "./order-status";
 import { randomUUID, sendKeyFor } from "./send-key";
 
-// Until live updates over a socket arrive with the kitchen screen
-const POLL_MS = 5_000;
+// Live updates bring changes at once; polling is the safety net, tighter while they are down
+const POLL_LIVE_MS = 30_000;
+const POLL_OFFLINE_MS = 5_000;
 const RETRY_AFTER_MS = 1_000;
 
 const NOWHERE: GuestTableState = { isAdmitted: false, joinCode: null, canJoin: false, orders: [] };
@@ -24,31 +34,52 @@ export function useTableOrders(slug: string, code: string | null) {
   // number at its start overlapped with a change, so its answer may be from before it: dropped.
   const changes = useRef(0);
 
-  const refresh = useCallback(async () => {
-    if (!code) return;
-    const before = changes.current;
-    try {
-      const next = await fetchTableState({ slug, code });
-      if (before === changes.current) setState(next);
-    } catch {
-      // A missed poll changes nothing: the last known state stays, the next one tries again
-    }
-  }, [slug, code]);
+  // One request at a time: a burst of events ends in one state, never an older one on top
+  const refresh = useMemo(
+    () =>
+      coalesce(async () => {
+        if (!code) return;
+        const before = changes.current;
+        try {
+          const next = await fetchTableState({ slug, code });
+          if (before === changes.current) setState(next);
+        } catch {
+          // A missed poll changes nothing: the last known state stays, the next one tries again
+        }
+      }),
+    [slug, code],
+  );
 
   const live = state.orders.some(isLive);
+  // Connected only while an order is on its way: a phone that just looks at the menu needs nothing
+  const { isLive: isConnected } = useLiveUpdates({
+    enabled: live && code !== null,
+    getTicket: () => getTableTicket({ slug, code: code ?? "" }),
+    onEvents: () => void refresh(),
+    onResync: () => void refresh(),
+  });
+  // Once now, and whenever the phone is looked at again: a phone in a pocket doesn't ask
   useEffect(() => {
-    // A phone in a pocket doesn't ask; it catches up as soon as it is looked at again
     const refreshIfVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
     refreshIfVisible();
     document.addEventListener("visibilitychange", refreshIfVisible);
-    const timer = live ? setInterval(refreshIfVisible, POLL_MS) : undefined;
-    return () => {
-      document.removeEventListener("visibilitychange", refreshIfVisible);
-      clearInterval(timer);
-    };
-  }, [live, refresh]);
+    return () => document.removeEventListener("visibilitychange", refreshIfVisible);
+  }, [refresh]);
+
+  // Polling only while an order is on its way. Only sets the pace: a change of pace (connected or
+  // not) asks nothing by itself, the connection reloads on connecting anyway.
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(
+      () => {
+        if (document.visibilityState === "visible") void refresh();
+      },
+      isConnected ? POLL_LIVE_MS : POLL_OFFLINE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [live, isConnected, refresh]);
 
   async function attempt(action: (table: TableAddress) => Promise<GuestTableState>): Promise<Outcome> {
     if (!code) return { ok: false, reason: null, message: "Masa tanınmadı. Masadaki QR kodu yeniden okutun." };
