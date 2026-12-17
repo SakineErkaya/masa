@@ -11,7 +11,19 @@ export const envSchema = z
     // The API never connects as the owner (DATABASE_URL, migrations only): see shared/prisma
     APP_DATABASE_URL: z.url(),
     SYSTEM_DATABASE_URL: z.url(),
+    // Live updates across API servers and one-use tickets (docker compose locally)
+    REDIS_URL: z.url().default("redis://localhost:6379"),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters (openssl rand -base64 48)"),
+    // Pages allowed to open a live connection (CORS), comma separated. The browser connects to the
+    // API directly for that: the /api proxy of the web app doesn't carry WebSockets.
+    WEB_ORIGINS: z
+      .string()
+      .default("http://localhost:3000")
+      .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean))
+      .pipe(z.array(z.url()).min(1)),
+    // Address the browser connects to for live updates. Unset: the page's own host on port 4000,
+    // which also works from a phone on the local network.
+    REALTIME_URL: z.url().optional(),
     // Where uploaded images go: the local disk (development) or Cloudflare R2
     STORAGE_DRIVER: z.enum(["disk", "r2"]).default("disk"),
     R2_ACCOUNT_ID: z.string().min(1).optional(),

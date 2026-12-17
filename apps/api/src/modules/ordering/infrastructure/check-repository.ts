@@ -19,13 +19,14 @@ export class CheckRepository {
 
   // Two waiters at once: skipDuplicates (ON CONFLICT DO NOTHING) makes the second one wait on
   // the one-open-check index and insert nothing; both then lock the same row.
+  // isNew: this call opened the table (the other one found it open), so only one tells about it.
   async openOrLock(tx: Prisma.TransactionClient, restaurantId: string, tableId: string, openedById: string) {
-    await tx.check.createMany({
+    const { count } = await tx.check.createMany({
       data: [{ restaurantId, tableId, openedById, joinCode: newJoinCode() }],
       skipDuplicates: true,
     });
     const check = await this.lockOpen(tx, restaurantId, tableId);
     if (!check) throw new Error("The check was closed while it was being opened");
-    return check;
+    return { ...check, isNew: count === 1 };
   }
 }

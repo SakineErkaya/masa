@@ -29,3 +29,17 @@ describe("validateEnv storage settings", () => {
     expect(validateEnv({ ...base, ...r2, NODE_ENV: "production" }).STORAGE_DRIVER).toBe("r2");
   });
 });
+
+describe("validateEnv live update settings", () => {
+  it("allows the local web app by default and reads a comma separated list", () => {
+    expect(validateEnv(base).WEB_ORIGINS).toEqual(["http://localhost:3000"]);
+    expect(validateEnv({ ...base, WEB_ORIGINS: "https://masa.app, http://192.168.1.5:3000" }).WEB_ORIGINS).toEqual([
+      "https://masa.app",
+      "http://192.168.1.5:3000",
+    ]);
+  });
+
+  it("refuses an origin that isn't an address", () => {
+    expect(() => validateEnv({ ...base, WEB_ORIGINS: "masa.app" })).toThrow("WEB_ORIGINS");
+  });
+});

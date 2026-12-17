@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { PlaceOrderInput } from "@repo/shared/ordering";
+import { EventsService } from "../../../shared/events/events.service";
 import { isUniqueViolation } from "../../../shared/prisma/errors";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { MenuService } from "../../menu/menu.service";
@@ -12,6 +13,7 @@ import { refuse } from "./refusal";
 export class PlaceOrderService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly guests: GuestTableService,
     private readonly menu: MenuService,
     private readonly checks: CheckRepository,
@@ -46,7 +48,7 @@ export class PlaceOrderService {
     }
 
     try {
-      await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+      await this.events.transaction(restaurantId, async (tx, record) => {
         // Locked, so the check can't close between this look and the insert
         const check = await this.checks.lockOpen(tx, restaurantId, tableId);
         const isAdmitted =
@@ -67,6 +69,9 @@ export class PlaceOrderService {
         await tx.orderItem.createMany({
           data: order.lines.map((line, position) => ({ ...line, restaurantId, orderId, position })),
         });
+        // Also for an admitted phone's order, which is accepted at once: either way it is new to
+        // the staff, and new work for the kitchen once accepted
+        record({ type: "ORDER_PLACED", tableId, payload: { orderId } });
       });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;

@@ -35,6 +35,15 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
     env:
       # e2e tests derive masa_test from this URL and create/migrate it themselves
@@ -42,6 +51,8 @@ jobs:
       # Roles the API connects as (row-level security); e2e global setup gives them these passwords
       APP_DATABASE_URL: postgresql://masa_app:masa_app@localhost:5432/masa
       SYSTEM_DATABASE_URL: postgresql://masa_system:masa_system@localhost:5432/masa
+      # e2e tests use database 1 of it (live updates, one-use tickets)
+      REDIS_URL: redis://localhost:6379
       # Test-only value, never used outside CI; real secrets live in the hosting provider
       JWT_SECRET: ci-only-test-secret-do-not-use-anywhere-else
 

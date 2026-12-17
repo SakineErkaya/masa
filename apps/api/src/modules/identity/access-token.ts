@@ -9,4 +9,7 @@ export type AccessTokenPayload = {
   role: Role;
 };
 
-export type AuthenticatedRequest = Request & { user?: AccessTokenPayload };
+// After verification: jsonwebtoken adds the expiry (seconds since the epoch)
+export type VerifiedAccessToken = AccessTokenPayload & { exp: number };
+
+export type AuthenticatedRequest = Request & { user?: VerifiedAccessToken };

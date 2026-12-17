@@ -8,6 +8,7 @@ import {
   type SetItemStatusInput,
   type StaffOrders,
 } from "@repo/shared/ordering";
+import { EventsService } from "../../../shared/events/events.service";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { TablesService } from "../../floor/tables.service";
 import { statesBefore } from "../domain/item-status";
@@ -21,6 +22,7 @@ const checkFields = { id: true, tableId: true, joinCode: true, openedAt: true } 
 export class StaffOrdersService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly tables: TablesService,
     private readonly checks: CheckRepository,
   ) {}
@@ -57,7 +59,7 @@ export class StaffOrdersService {
   // Approving the first order opens the table; the phone that sent it is admitted from now on
   async accept(restaurantId: string, orderId: string, userId: string): Promise<void> {
     const order = await this.findOrder(restaurantId, orderId);
-    await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+    await this.events.transaction(restaurantId, async (tx, record) => {
       const check = await this.checks.openOrLock(tx, restaurantId, order.tableId, userId);
       // Only if still waiting: a colleague may have decided a moment ago. Throwing rolls
       // everything back, including a check opened just above.
@@ -67,23 +69,28 @@ export class StaffOrdersService {
       });
       if (count === 0) throw alreadyDecided();
       await tx.guestSession.update({ where: { id: order.guestSessionId }, data: { checkId: check.id } });
+      if (check.isNew) record({ type: "CHECK_OPENED", tableId: order.tableId, payload: { checkId: check.id } });
+      record({ type: "ORDER_ACCEPTED", tableId: order.tableId, payload: { orderId, checkId: check.id } });
     });
   }
 
   async reject(restaurantId: string, orderId: string): Promise<void> {
-    await this.findOrder(restaurantId, orderId);
-    const { count } = await this.prisma.forTenant(restaurantId).order.updateMany({
-      where: { id: orderId, restaurantId, status: "PENDING" },
-      data: { status: "REJECTED", decidedAt: new Date() },
+    const { tableId } = await this.findOrder(restaurantId, orderId);
+    await this.events.transaction(restaurantId, async (tx, record) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: orderId, restaurantId, status: "PENDING" },
+        data: { status: "REJECTED", decidedAt: new Date() },
+      });
+      if (count === 0) throw alreadyDecided();
+      record({ type: "ORDER_REJECTED", tableId, payload: { orderId } });
     });
-    if (count === 0) throw alreadyDecided();
   }
 
   // All or nothing. The condition is part of the UPDATE itself, so when two people tap the same
   // button only one of them moves the items; the other one hears about it instead of skipping a step.
   async setItemStatus(restaurantId: string, role: Role, { itemIds, status }: SetItemStatusInput): Promise<void> {
     if (!canSetItemStatus(role, status)) throw new ForbiddenException();
-    await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+    await this.events.transaction(restaurantId, async (tx, record) => {
       const { count } = await tx.orderItem.updateMany({
         where: {
           id: { in: itemIds },
@@ -97,6 +104,14 @@ export class StaffOrdersService {
       if (count !== itemIds.length) {
         throw new ConflictException("Sipariş bu arada değişti. Güncel hâline bakıp tekrar deneyin.");
       }
+      // One tap may move items of several tables; each table's guests hear only about theirs
+      const items = await tx.orderItem.findMany({
+        where: { id: { in: itemIds }, restaurantId },
+        select: { id: true, order: { select: { tableId: true } } },
+      });
+      for (const [tableId, ids] of groupIds(items, (item) => item.order.tableId)) {
+        record({ type: "ITEMS_STATUS_CHANGED", tableId, payload: { itemIds: ids, status } });
+      }
     });
   }
 
@@ -104,8 +119,9 @@ export class StaffOrdersService {
   // Opening an open table returns the check it already has.
   async openCheck(restaurantId: string, tableId: string, userId: string): Promise<Check> {
     const table = await this.tables.findActive(restaurantId, tableId);
-    const check = await this.prisma.tenantTransaction(restaurantId, async (tx) => {
-      const { id } = await this.checks.openOrLock(tx, restaurantId, tableId, userId);
+    const check = await this.events.transaction(restaurantId, async (tx, record) => {
+      const { id, isNew } = await this.checks.openOrLock(tx, restaurantId, tableId, userId);
+      if (isNew) record({ type: "CHECK_OPENED", tableId, payload: { checkId: id } });
       return tx.check.findUniqueOrThrow({ where: { id }, select: checkFields });
     });
     return checkSchema.parse({ ...check, openedAt: check.openedAt.toISOString(), tableName: table.name });
@@ -117,7 +133,7 @@ export class StaffOrdersService {
       .forTenant(restaurantId)
       .check.findFirst({ where: { id: checkId, restaurantId, status: "OPEN" }, select: { tableId: true } });
     if (!found) throw new NotFoundException();
-    await this.prisma.tenantTransaction(restaurantId, async (tx) => {
+    await this.events.transaction(restaurantId, async (tx, record) => {
       // Locked, so no order can slip in between counting and closing
       const check = await this.checks.lockOpen(tx, restaurantId, found.tableId);
       if (check?.id !== checkId) throw new NotFoundException();
@@ -128,6 +144,7 @@ export class StaffOrdersService {
         throw new ConflictException(`Masada servis edilmemiş ${unserved} ürün var. Önce servis edin veya iptal ettirin.`);
       }
       await tx.check.update({ where: { id: checkId }, data: { status: "CLOSED", closedAt: new Date() } });
+      record({ type: "CHECK_CLOSED", tableId: found.tableId, payload: { checkId } });
     });
   }
 
@@ -142,3 +159,13 @@ export class StaffOrdersService {
 }
 
 const alreadyDecided = () => new ConflictException("Bu sipariş için zaten karar verilmiş.");
+
+// Ids grouped by a key, in the order they first appear
+function groupIds<T extends { id: string }>(rows: T[], keyOf: (row: T) => string): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    groups.set(key, [...(groups.get(key) ?? []), row.id]);
+  }
+  return groups;
+}

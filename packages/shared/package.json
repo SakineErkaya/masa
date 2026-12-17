@@ -24,6 +24,10 @@
       "types": "./src/ordering.ts",
       "default": "./dist/ordering.js"
     },
+    "./realtime": {
+      "types": "./src/realtime.ts",
+      "default": "./dist/realtime.js"
+    },
     "./restaurant": {
       "types": "./src/restaurant.ts",
       "default": "./dist/restaurant.js"
