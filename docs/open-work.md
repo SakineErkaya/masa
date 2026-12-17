@@ -6,6 +6,7 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] İstek sınırlama (Redis): giriş, kayıt ve bütün `/api/public/...` uçları. Telefon oturumu açma ve sipariş gönderme dahil.
 - [ ] Şifremi unuttum (`MailService`: yerelde Mailpit, canlıda Resend).
 - [ ] Vercel'de `API_URL` build'den önce tanımlı olmalı.
+- [ ] Railway'de `REDIS_URL`, `WEB_ORIGINS` (Vercel adresi) ve `REALTIME_URL` (API'nin dış adresi) tanımlı olmalı; anlık bağlantı ilk canlı denemede doğrulanacak.
 - [ ] Railway: sağlık kontrolü `/api/health`; migration'dan sonra `pnpm db:roles`; çalışan API'ye sahip rolün adresi verilmez.
 - [ ] Cloudflare R2 hesabı, `STORAGE_DRIVER=r2` ve `R2_*` değişkenleri; Vercel üzerinden büyük fotoğraf yükleme denemesi.
 - [ ] Gerçek telefonda deneme, özellikle iPhone Safari (yerelde `allowedDevOrigins` gerekebilir).
@@ -24,10 +25,18 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
 - [ ] Onaylı telefonun art arda sipariş göndermesine sınır yok (istek sınırlama ile).
 - [ ] Eski `GuestSession` kayıtlarını temizleyen görev (BullMQ ile).
-- [ ] Yoklama (polling) yerine Socket.IO, sıra numaralı olaylar ve outbox (mutfak ekranıyla).
 - [ ] Sipariş notu ("soğansız") ve garson çağırma.
 - [ ] Personele "masa kodu kilitlendi" bilgisi ve kodu yenileme.
 - [ ] İstenirse: her dokunuşta değişen NFC etiketi (NTAG 424 DNA), aynı oturum modeliyle.
+
+## Anlık bağlantı
+- [ ] Vercel yönlendirmesinin WebSocket'i dış sunucuya taşıyıp taşımadığı doğrulanamadı. Bilet yöntemi bundan etkilenmiyor; canlıda yine de denenecek.
+- [ ] Sayaç satırı bir restoranın yazımlarını sıraya sokuyor. Çok yoğun bir restoranda darboğaz olursa bakılacak.
+- [ ] Eski olayları silen görev (BullMQ ile); şimdilik `Event` tablosu büyüyor.
+- [ ] Masa kapandıktan sonra misafirin bağlantısı en fazla bir saat daha yaşar ve o masanın sonraki oturumunun olaylarını alabilir. Olaylar yalnızca kimlik taşıdığı ve misafirin durum ucu yalnızca kendi siparişlerini gösterdiği için bilgi sızmıyor; gerekirse masa kapanınca o masanın odası boşaltılır.
+- [ ] Redis'in yayın kanalları veritabanı numarasından bağımsızdır: yerelde testler ve geliştirme sunucusu birbirinin yayınlarını görür (odalar farklı restoran kimlikleriyle adlandırıldığı için hiçbir ekrana ulaşmaz). Gerekirse adaptöre ortama göre önek verilir.
+- [ ] Tarayıcı denemesinde bir kez, API yeniden başlarken panelin bağlantısı kopmuş görünmedi ve sonraki olayı almadı; ayrıntılı kayıtla yapılan iki denemede (üç yeniden başlatma) tekrarlanmadı, panel her seferinde 1 saniyede geri bağlandı. Nedeni bulunamadı; yine görülürse tarayıcı konsolu ve socket kayıtlarıyla bakılacak. O durumda bile 30 saniyelik yoklama paneli günceller.
+- [ ] Nabız her sunucuda yalnızca o sunucuya bağlı restoranlar için çalışır (birden fazla sunucuda doğru davranış); nabız testi metodu doğrudan çağırır, 30 saniyelik zamanlayıcı denenmez.
 
 ## Masalar
 - [ ] Panelde masa ekleme ve düzenleme, salon planı, QR çıktısı, QR kodunu yenileme.

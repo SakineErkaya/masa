@@ -76,3 +76,47 @@ Projede verilen kararlar, gerekçeleri ve elenen seçenekler. Her yeni karar ilg
 **Bekleme süresi sunucu saatiyle hesaplanır;** saati yanlış bir tablet yanlış süre göstermez.
 
 **Modül sınırı:** `ordering` masa ve menü tablolarını okumaz, `TablesService` ve `MenuService`'i çağırır. Kurallar `domain/` içinde saf TypeScript'tir ve veritabanı olmadan test edilir.
+
+## Anlık bağlantı
+
+**Tarayıcı anlık bağlantıyı API'ye doğrudan kurar, giriş için 30 saniyelik bir bilet kullanır.** Web ve API canlıda ayrı sitelerdedir (`vercel.app`, `railway.app`); tarayıcı giriş çerezini doğrudan bağlantıda göndermez. Sayfa bileti, çerezin zaten gittiği `/api` yolundan (`POST /api/realtime/ticket`) alır. Elenenler: bağlantıyı `/api` yönlendirmesinden geçirmek (Vercel yönlendirmesi WebSocket için güvenilir değil), giriş token'ını JavaScript'e açmak (XSS ile çalınabilir), çerezi `SameSite=None` yapmak (CSRF riski geri gelir), ortak alan adı ve alt alan adları (alan adı gerektirir; bilet bu durumda da çalıştığı için yol kapanmaz).
+
+**Bilet kuralları:** bilet adreste değil Socket.IO'nun `auth` alanında gider (sunucu kayıtlarına düşmez); her yeniden bağlanmada yenisi alınır; tek kullanımlıktır (Redis); bağlantı giriş oturumunun bitiş saatinde kapanır, böylece çıkış yapan ya da rolü değişen kişi eski yetkiyle dinleyemez; bilet odayı belirler (personel restoranı, misafir yalnızca kendi masası). Bağlantı kurulamazsa ekran 5 saniyelik yoklamaya döner.
+
+**Olaylar ince taşınır:** "12 numaralı sipariş onaylandı" gibi tür ve kimlik; ekran olayı görünce listeyi API'den yeniden ister. Ekranlar tek doğru kaynaktan beslenir, misafir zaten süzülmüş kendi ucunu sorduğu için olaydan bilgi sızmaz. Elenen: siparişin tam hâlini taşıyan olay (sipariş kuralları ekranda ikinci kez yazılırdı, misafire ayrı süzülmüş kopya gerekirdi, sıra karışınca ekran yanlış durumda kalırdı). Gerekirse ileride tek tek olay türleri için doluya geçilir.
+
+**Olay, değişiklikle aynı işlemde (transaction) `Event` tablosuna yazılır (outbox); gönderim işlem bittikten sonra yapılır.** Sipariş kaydedildiyse olayı da kaydedilmiştir. Sunucu kayıtla gönderim arasında çökerse olay canlı gitmez; ekran 30 saniyelik nabızdaki güncel numaradan eksiği fark edip `GET /events?after=N` ile ister. Elenen: veritabanını tarayıp olay gönderen ayrı süreç (relay); ekranlar boşluğu zaten kendileri tamamlıyor.
+
+**Sıra numarası restoran başına bir sayaç satırından gelir** (`EventCounter`, `UPDATE ... SET lastSeq = lastSeq + 1 RETURNING`). Satır işlem bitene kadar kilitli kaldığı için numaralar boşluksuzdur ve sırayla görünür olur. Elenenler: `max(seq)+1` (aynı anda gelen iki olay aynı numarayı alır), PostgreSQL sequence (geri alınan işlem numara yakar, ekran boşluğu kayıp olay sanır), sayacı `Restaurant` satırında tutmak (her sipariş restoran ayarlarını da kilitlerdi). Bedeli: bir restoranın yazımları sırayla yapılır; tek restoranın yükü için bilerek kabul edildi.
+
+**Misafir numara takibi yapmaz.** Yalnızca kendi masasının olaylarını alır, numaralar onun için zaten boşluklu görünür; yeniden bağlanınca durumunu baştan ister.
+
+**Redis istemcisi `ioredis`:** ileride gelecek BullMQ ve istek sınırlama da kullanabiliyor. Nest paketleri hep aynı sürümde tutulur (yeni `@nestjs/websockets` ve `@nestjs/platform-socket.io` da 12.6.3).
+
+**Servisler olayı `events.transaction(restaurantId, (tx, record) => ...)` ile kaydeder.** Yardımcı, kaydedilen olayları işlemin en sonunda yazar ve işlem bittikten sonra modül içi olay kanalına (`EventBus`) bırakır. "Önce kaydet, sonra yayınla" kuralı her serviste ayrı ayrı hatırlanmak zorunda kalmaz; sayaç kilidi de işlemin tamamı boyunca değil, yalnızca sondaki kısa an boyunca tutulur. Elenen: her serviste `appendEvents` ve `publish` çağırmak (unutulmaya açık). Sipariş modülü socket'leri bilmez; dinleyen (`realtime`) kanala abone olur. Bir dinleyicinin hatası kaydedilmiş bir değişikliği kullanıcıya hata olarak döndürmez.
+
+**Olay sözleşmesi `@repo/shared/realtime`'dadır** (Zod, türe göre ayrılan birleşim). API yanlış içerikli olayı derlerken yakalar, web aynı şemayla okur. Bir dokunuş iki masanın ürünlerini ilerletirse masa başına ayrı olay yazılır; misafir yalnızca kendi masasınınkini alır.
+
+**Bilet, giriş anahtarından ayrı bir anahtarla imzalanır** (`JWT_SECRET`'tan HKDF ile "masa realtime ticket" etiketiyle türetilir; yeni gizli değişken gerekmez). Aynı anahtarla imzalansaydı bilet 30 saniyeliğine giriş anahtarı yerine de geçerdi; giriş doğrulaması o zamana kadar yalnızca imzaya ve süreye bakıyordu. O doğrulama da artık `type: "user"` şartı arar. İkisi de testlidir.
+
+**Bilet bağlantıdan önce, Socket.IO ara katmanında (middleware) doğrulanır.** Geçersiz bilette istemci `connect_error` alır ve hiçbir odaya girmez; mesajdan yeni bilet istemesi gerektiğini anlar.
+
+**Bağlantının ömrü sınırlıdır:** personelde giriş anahtarının bitişi (en fazla 15 dakika), misafirde en fazla 1 saat. Süre dolunca sunucu bağlantıyı keser, ekran yeni bilet ister; bilet alınırken giriş ya da telefon oturumu yeniden denetlendiği için çıkarılan personel ve kapanan masa böylece düşer.
+
+**Yalnızca WebSocket taşıması kullanılır.** Socket.IO'nun uzun sorgu (long-polling) yedeği, birden fazla sunucuda her istemcinin hep aynı sunucuya düşmesini (sticky session) ister. Bağlantı kurulamazsa ekranlar kendi uçlarını yoklar; ikinci bir yedek gerekmez.
+
+**Nabız (30 sn) güncel numarayı veritabanındaki sayaçtan okur,** bellekten değil. Bellekteki sayı, kaydedildiği hâlde gönderilemeyen olayı bilemezdi. Personel bağlanınca önce numara okunur, sonra odaya girilir: arada gelen olay "hello"dan büyük numarayla geldiği için ekran onu ister; tersi olsaydı olay "hello"dan önce gelebilirdi.
+
+**`GET /events?after=N` önce sayacı, sonra yalnızca o numaraya kadarki olayları okur.** Sayaç kaydedildiyse aynı işlemdeki olaylar da kaydedilmiştir; liste boşluksuz olur. Beklenenden az olay (temizlenmiş kayıt) ya da sayaçtan büyük `after` (sıfırlanmış veritabanı) `reset` döner, ekran her şeyi yeniden yükler.
+
+**Bilet tek kullanımlıktır:** her bilette rastgele bir kimlik (`jti`) vardır; doğrulamada Redis'te `SET ... NX` yalnızca ilk kullanımda başarılı olur. Kullanılmış kimlik biletin ömründen uzun (60 sn) tutulur. Redis'e ulaşılamazsa bağlantı reddedilir (güvenli tarafta kalır), ekranlar yoklamaya döner.
+
+**Socket.IO Redis adaptörü:** birden fazla API sunucusunda bir sunucudaki olay diğerine bağlı ekranlara da ulaşır. Yayın ve dinleme için ana bağlantıdan iki ayrı bağlantı açılır (kanal dinleyen bağlantı başka komut çalıştıramaz). İki uygulama örneğiyle e2e testi vardır.
+
+**Redis çökerse sağlık kontrolü 200 dönmeye devam eder** (`status: "degraded"`, `redis: "down"`). 503 dönseydi Railway trafiği keser, sipariş akışı da dururdu; oysa Redis olmadan yalnızca anlık bağlantı durur. Testler Redis'in 1 numaralı veritabanını kullanır.
+
+**Web'de anlık bağlantı `shared/realtime`'dadır:** bağlantı (`live-connection.ts`, React'ten bağımsız), sıra numarası kararları (`sequence.ts`, saf fonksiyonlar, birim testli) ve kanca (`useLiveUpdates`). Her bağlanma denemesi yeni bilet alır. Socket.IO ağ kopmasında kendisi yeniden bağlanır, ama sunucu bileti reddettiğinde ya da bağlantıyı kendisi kestiğinde (süre doldu) bağlanmaz; bu iki durumda 1, 2, 4… en fazla 30 saniye, biraz rastgele aralıklarla yeniden denenir (aynı anda kopan ekranlar aynı anda dönmesin diye).
+
+**Ekranlar olay gelince listeyi yeniler, istekler birleştirilir (`coalesce`):** aynı anda tek istek çalışır, arada gelenler bitince tek bir tekrar olur. Arka arkaya üç olay üç paralel istek açsaydı, sırasız dönen eski bir yanıt yenisinin üstüne yazılabilirdi.
+
+**Yoklama kalkmadı, güvenlik ağı oldu:** bağlıyken 30 saniye, bağlantı yokken 5 saniye. Misafir yalnızca sonuçlanmamış siparişi varken bağlanır; menüye bakan telefon bağlantı açmaz.
