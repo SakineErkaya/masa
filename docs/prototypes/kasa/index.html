@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kasa: prototip</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/tabla-0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kasa.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Masa</span>
+    <span class="where">Lezzet Durağı · Kasa</span>
+    <span class="spacer"></span>
+    <button class="ghost-btn" id="more">Masadan yeni sipariş gelsin</button>
+  </header>
+  <nav class="tables" aria-label="Açık masalar"></nav>
+  <main class="stage"></main>
+</div>
+<script type="module">
+import { current, guestsOrderMore, onChange, renderTables } from "./core.js";
+import { notice, render } from "./kasa.js";
+
+const stage = document.querySelector(".stage");
+const tablesEl = document.querySelector(".tables");
+const paint = () => { renderTables(tablesEl); render(stage); };
+
+document.querySelector("#more").onclick = () => current() && guestsOrderMore(current());
+onChange((ev) => {
+  paint();
+  if (ev.type === "changed") notice(stage, ev);
+});
+paint();
+</script>
+</body>
+</html>
