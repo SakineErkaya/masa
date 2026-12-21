@@ -7,6 +7,8 @@ import { itemStatusSchema } from "./ordering.js";
 const orderPayload = z.object({ orderId: z.uuid() });
 const acceptedPayload = z.object({ orderId: z.uuid(), checkId: z.uuid() });
 const checkPayload = z.object({ checkId: z.uuid() });
+// A payment taken or undone at the cash desk
+const paymentPayload = z.object({ checkId: z.uuid(), paymentId: z.uuid() });
 // One event per table: a guest only hears about their own table's items
 const itemsPayload = z.object({ itemIds: z.array(z.uuid()).min(1), status: itemStatusSchema });
 
@@ -18,6 +20,8 @@ export const eventDraftSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ITEMS_STATUS_CHANGED"), payload: itemsPayload }),
   z.object({ type: z.literal("CHECK_OPENED"), payload: checkPayload }),
   z.object({ type: z.literal("CHECK_CLOSED"), payload: checkPayload }),
+  z.object({ type: z.literal("PAYMENT_RECORDED"), payload: paymentPayload }),
+  z.object({ type: z.literal("PAYMENT_VOIDED"), payload: paymentPayload }),
 ]);
 
 export const realtimeEventSchema = z.intersection(

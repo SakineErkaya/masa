@@ -42,6 +42,8 @@ model Restaurant {
   orderItems         OrderItem[]
   events             Event[]
   eventCounter       EventCounter?
+  payments           Payment[]
+  paymentAllocations PaymentAllocation[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -57,6 +59,8 @@ model User {
   refreshTokens       RefreshToken[]
   openedChecks        Check[]
   passwordResetTokens PasswordResetToken[]
+  takenPayments       Payment[]            @relation("PaymentTakenBy")
+  voidedPayments      Payment[]            @relation("PaymentVoidedBy")
 }
 
 // "Şifremi unuttum" links. Global like User (one password for all restaurants), so no
@@ -308,6 +312,9 @@ model Check {
   openedById         String?     @db.Uuid
   openedAt           DateTime    @default(now())
   closedAt           DateTime?
+  // Goes up with every change to what the check costs or what is paid (accepted order, payment,
+  // undone payment). A payment names the version it was made against; an older one is refused.
+  version            Int         @default(0)
 
   restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // Composite keys throughout: both sides must belong to the same restaurant (FK checks bypass RLS)
@@ -315,6 +322,7 @@ model Check {
   openedBy      User?          @relation(fields: [openedById], references: [id], onDelete: SetNull)
   guestSessions GuestSession[]
   orders        Order[]
+  payments      Payment[]
 
   @@unique([id, restaurantId])
   @@index([restaurantId, tableId, openedAt])
@@ -402,10 +410,13 @@ model OrderItem {
   readyAt        DateTime?
   servedAt       DateTime?
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  order      Order      @relation(fields: [orderId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
-  menuItem   MenuItem   @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  restaurant  Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  order       Order               @relation(fields: [orderId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  menuItem    MenuItem            @relation(fields: [menuItemId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  allocations PaymentAllocation[]
 
+  // Target of tenant-safe foreign keys (payment allocations)
+  @@unique([id, restaurantId])
   @@index([restaurantId, orderId, position])
   @@index([restaurantId, station, status])
 }
@@ -419,6 +430,8 @@ enum EventType {
   ITEMS_STATUS_CHANGED
   CHECK_OPENED
   CHECK_CLOSED
+  PAYMENT_RECORDED
+  PAYMENT_VOIDED
 }
 
 // What happened, written in the same transaction as the change itself (outbox). Sent to the
@@ -447,4 +460,56 @@ model EventCounter {
   lastSeq      Int
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+// Money taken for a check. Never deleted: taking one back sets voidedAt, so the record stays.
+model Payment {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  restaurantId   String        @db.Uuid
+  checkId        String        @db.Uuid
+  method         PaymentMethod
+  amountKurus    Int
+  // Cash: what the guest handed over (the change is the difference). Null for card.
+  tenderedKurus  Int?
+  // Chosen by the screen per "take payment" tap; a retry with the same key finds the first payment
+  idempotencyKey String        @db.Uuid
+  takenById      String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  voidedAt       DateTime?
+  voidedById     String?       @db.Uuid
+
+  restaurant  Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  check       Check               @relation(fields: [checkId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  takenBy     User?               @relation("PaymentTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  voidedBy    User?               @relation("PaymentVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  allocations PaymentAllocation[]
+
+  @@unique([id, restaurantId])
+  @@unique([checkId, idempotencyKey])
+  @@index([restaurantId, checkId])
+}
+
+// The part of a payment that went to one order line ("this burger is mine"). A payment taken
+// as an amount (equal share, typed) has none.
+model PaymentAllocation {
+  id           String @id @default(uuid(7)) @db.Uuid
+  restaurantId String @db.Uuid
+  paymentId    String @db.Uuid
+  orderItemId  String @db.Uuid
+  amountKurus  Int
+  // Which share of a portion: whole portions are parts = 1 (count portions); ½ is 1 of 2
+  parts        Int    @default(1)
+  count        Int
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  payment    Payment    @relation(fields: [paymentId, restaurantId], references: [id, restaurantId], onDelete: Cascade)
+  orderItem  OrderItem  @relation(fields: [orderItemId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+
+  @@index([restaurantId, paymentId])
+  @@index([restaurantId, orderItemId])
 }

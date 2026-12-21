@@ -17,6 +17,29 @@ export class CheckRepository {
     return check ?? null;
   }
 
+  // The same lock by the check's own id, for the cash desk; version is what a payment must match
+  async lockOpenById(
+    tx: Prisma.TransactionClient,
+    restaurantId: string,
+    checkId: string,
+  ): Promise<{ id: string; tableId: string; version: number } | null> {
+    const [check] = await tx.$queryRaw<{ id: string; tableId: string; version: number }[]>`
+      SELECT "id", "tableId", "version" FROM "Check"
+      WHERE "restaurantId" = ${restaurantId}::uuid AND "id" = ${checkId}::uuid AND "status" = 'OPEN'
+      FOR UPDATE`;
+    return check ?? null;
+  }
+
+  // Anything that changes what the table owes moves the version, so a payment made from an
+  // older screen is turned away instead of being taken against the wrong total
+  async bumpVersion(tx: Prisma.TransactionClient, restaurantId: string, checkIds: readonly string[]): Promise<void> {
+    if (checkIds.length === 0) return;
+    await tx.check.updateMany({
+      where: { id: { in: [...checkIds] }, restaurantId },
+      data: { version: { increment: 1 } },
+    });
+  }
+
   // Two waiters at once: skipDuplicates (ON CONFLICT DO NOTHING) makes the second one wait on
   // the one-open-check index and insert nothing; both then lock the same row.
   // isNew: this call opened the table (the other one found it open), so only one tells about it.

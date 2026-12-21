@@ -87,7 +87,7 @@ export const orderRefusalSchema = z.discriminatedUnion("reason", [
 
 // Who may do what with orders. The API refuses by these lists, the panel hides buttons by them.
 export const ORDER_DECIDERS = ["OWNER", "MANAGER", "WAITER", "CASHIER"] as const satisfies Role[];
-// Closing will mean "paid" once billing exists, so not for waiters
+// Closing means "paid" (billing checks nothing is left), so not for waiters; same as PAYMENT_TAKERS
 export const CHECK_CLOSERS = ["OWNER", "MANAGER", "CASHIER"] as const satisfies Role[];
 
 export const itemStatusSchema = z.enum(["NEW", "FIRED", "READY", "SERVED", "VOID"]);

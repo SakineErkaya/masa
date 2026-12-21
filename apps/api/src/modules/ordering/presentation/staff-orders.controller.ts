@@ -1,6 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import {
-  CHECK_CLOSERS,
   openCheckSchema,
   ORDER_DECIDERS,
   setItemStatusSchema,
@@ -55,12 +54,5 @@ export class StaffOrdersController {
     @Body(new ZodValidationPipe(openCheckSchema)) body: OpenCheckInput,
   ) {
     return this.orders.openCheck(user.restaurantId, body.tableId, user.sub);
-  }
-
-  @Post("checks/:id/close")
-  @Roles(...CHECK_CLOSERS)
-  @HttpCode(204)
-  closeCheck(@CurrentUser() user: AccessTokenPayload, @Param("id", ParseUUIDPipe) id: string) {
-    return this.orders.closeCheck(user.restaurantId, id);
   }
 }

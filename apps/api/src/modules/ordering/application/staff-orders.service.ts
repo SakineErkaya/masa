@@ -75,6 +75,7 @@ export class StaffOrdersService {
       });
       if (count === 0) throw alreadyDecided();
       await tx.guestSession.update({ where: { id: order.guestSessionId }, data: { checkId: check.id } });
+      await this.checks.bumpVersion(tx, restaurantId, [check.id]);
       if (check.isNew) record({ type: "CHECK_OPENED", tableId: order.tableId, payload: { checkId: check.id } });
       record({ type: "ORDER_ACCEPTED", tableId: order.tableId, payload: { orderId, checkId: check.id } });
     });
@@ -115,8 +116,13 @@ export class StaffOrdersService {
       // One tap may move items of several tables; each table's guests hear only about theirs
       const items = await tx.orderItem.findMany({
         where: { id: { in: itemIds }, restaurantId },
-        select: { id: true, order: { select: { tableId: true } } },
+        select: { id: true, order: { select: { tableId: true, checkId: true } } },
       });
+      // A cancelled item no longer counts on the bill
+      if (status === "VOID") {
+        const checkIds = new Set(items.flatMap((item) => (item.order.checkId ? [item.order.checkId] : [])));
+        await this.checks.bumpVersion(tx, restaurantId, [...checkIds]);
+      }
       for (const [tableId, ids] of groupIds(items, (item) => item.order.tableId)) {
         record({ type: "ITEMS_STATUS_CHANGED", tableId, payload: { itemIds: ids, status } });
       }
@@ -133,27 +139,6 @@ export class StaffOrdersService {
       return tx.check.findUniqueOrThrow({ where: { id }, select: checkFields });
     });
     return checkSchema.parse({ ...check, openedAt: check.openedAt.toISOString(), tableName: table.name });
-  }
-
-  // Ends the sitting: the code and every phone's admission stop working with it
-  async closeCheck(restaurantId: string, checkId: string): Promise<void> {
-    const found = await this.prisma
-      .forTenant(restaurantId)
-      .check.findFirst({ where: { id: checkId, restaurantId, status: "OPEN" }, select: { tableId: true } });
-    if (!found) throw new NotFoundException();
-    await this.events.transaction(restaurantId, async (tx, record) => {
-      // Locked, so no order can slip in between counting and closing
-      const check = await this.checks.lockOpen(tx, restaurantId, found.tableId);
-      if (check?.id !== checkId) throw new NotFoundException();
-      const unserved = await tx.orderItem.count({
-        where: { restaurantId, order: { checkId }, status: { in: ["NEW", "FIRED", "READY"] } },
-      });
-      if (unserved > 0) {
-        throw new ConflictException(`Masada servis edilmemiş ${unserved} ürün var. Önce servis edin veya iptal ettirin.`);
-      }
-      await tx.check.update({ where: { id: checkId }, data: { status: "CLOSED", closedAt: new Date() } });
-      record({ type: "CHECK_CLOSED", tableId: found.tableId, payload: { checkId } });
-    });
   }
 
   private async findOrder(restaurantId: string, id: string) {

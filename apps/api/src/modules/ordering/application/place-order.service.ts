@@ -69,6 +69,8 @@ export class PlaceOrderService {
         await tx.orderItem.createMany({
           data: order.lines.map((line, position) => ({ ...line, restaurantId, orderId, position })),
         });
+        // Straight onto the bill: a payment being typed at the desk must see the new total
+        if (isAdmitted) await this.checks.bumpVersion(tx, restaurantId, [check.id]);
         // Also for an admitted phone's order, which is accepted at once: either way it is new to
         // the staff, and new work for the kitchen once accepted
         record({ type: "ORDER_PLACED", tableId, payload: { orderId } });

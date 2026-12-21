@@ -198,3 +198,19 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Renkler tek anlam taşır:** patlıcan seçili, yeşil ödendi, turuncu dikkat (hesap istedi, yeni sipariş, hesap değişti), mavi kart, altın sarısı nakit. Tonlar panelin grafik renklerinden. Tek tonlu ilk sürüm "görünür değil" bulundu.
 
 **Hesap değişirse** (kasiyer bakarken masa sipariş verirse) yeni satırlar turuncuyla vurgulanır, eski ve yeni kalan gösterilir, seçim korunur, eşit paylar yeniden bölünür. API tarafında bunun karşılığı adisyon sürümüdür (iyimser kilit): eski sürüme yapılan ödeme 409 alır.
+
+### Kasa API'si
+
+**Ayrı `billing` modülü; adisyona `ordering`'in açtığı `CheckLedger` ile ulaşır.** Ödeme tablolarının (`Payment`, `PaymentAllocation`) sahibi `billing`. Adisyonu kilitleme, satırlarını okuma, sürümünü artırma ve kapatma `ordering`'in dışa açtığı tek serviste; hepsi çağıranın transaction'ında çalışır, böylece ödeme ve adisyondaki değişiklik birlikte yazılır ya da hiç yazılmaz. Bağımlılık tek yönlü: billing → ordering. Elenen: billing'in `Check`/`OrderItem` tablolarını doğrudan okuması (modül sınırı kuralını bozar) ve ödemeyi `ordering`'in içine koymak (sipariş modülü şişer, iki alan birbirine karışır). `POST /checks/:id/close` bu yüzden billing'e taşındı: "kalan sıfır" kuralını o bilir; "servis edilmemiş ürün yok" kuralı `ordering`'de kalır (`assertAllServed`) ve önce o sorulur, çünkü servis edilmeyen ürün iptal edilip hesabı değiştirebilir.
+
+**Adisyon sürümü (iyimser kilit) + satır kilidi.** `Check.version`; tutarı değiştiren her şey artırır: sipariş onayı, kabul edilmiş telefonun doğrudan adisyona giren siparişi, ürün iptali, ödeme, ödemenin geri alınması. Ödeme isteği ekranın gördüğü sürümü taşır, uyuşmazsa 409 ("Hesap bu arada değişti"). Ayrıca ödeme adisyonu `FOR UPDATE` ile kilitler: aynı anda gelen iki ödeme sıraya girer, ikincisi sürüm farkıyla reddedilir (e2e'de denendi). Elenen: yalnız satır kilidi (kasiyer artık geçerli olmayan bir toplamı görerek ödeme alabilirdi) ve yalnız sürüm (kontrol ile yazma arasında yarış kalırdı). Testler, doğrudan adisyona giren siparişin sürümü artırmadığını yakaladı; düzeltildi.
+
+**Karışık ödeme kuralı.** Ürüne bağlı (allocation) ve tutar olarak ödeme aynı hesapta karışabilir. Kurallar: hiçbir ödeme masanın kalanını aşamaz, bir satıra düşen para o satırın kalanını aşamaz, ürüne göre ödemede tutar seçilen ürünlerin toplamına eşit olmalı, tutar ödemesi hiçbir satıra bağlanmaz. Böylece "÷ 3, sonra bu burger benim" tutarlı kalır. Pay (½, ⅓…) `parts`/`count` olarak saklanır; bir payın tutarı porsiyonun eşit parçalarından biridir (aralarında en çok 1 kuruş fark: `splitKurus`). Kurallar saf TS'te (`billing/domain/bill.ts`), veritabanısız test edilir; veritabanında CHECK kısıtları ikinci savunma.
+
+**Geri alma = işaretleme, silme yok.** `voidedAt`/`voidedById`; geri alınan ödeme listede kalır (iz). Yalnızca masa açıkken; kapandıktan sonra para kasadan çıkmıştır, o iadedir (ayrı iş).
+
+**İdempotent ödeme.** `Idempotency-Key` başlığı (sipariş gönderimiyle aynı kalıp), `(checkId, idempotencyKey)` benzersiz. Aynı anahtar tekrar gelirse ilk ödemenin cevabı döner; bu kontrol sürüm kontrolünden önce yapılır, çünkü ilk ödeme sürümü zaten artırmıştır. Aynı anahtar farklı tutar/yöntemle gelirse 409.
+
+**Yetki: OWNER, MANAGER, CASHIER** (`PAYMENT_TAKERS`, masa kapatanlarla aynı). Hesap para gösterdiği için garson ve mutfak göremez. Garsonun ödeme alması garson uygulamasıyla düşünülecek.
+
+**Olaylar ince:** `PAYMENT_RECORDED`, `PAYMENT_VOIDED` yalnızca `checkId`/`paymentId` taşır; ekran güncel hesabı API'den ister.

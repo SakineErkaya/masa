@@ -76,7 +76,11 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] E-posta düz HTML (logo, tasarım yok).
 
 ## Kasa
-- [ ] Ürüne göre ve tutar olarak ödemeler aynı hesapta karışırsa (önce ÷ 3 ile bir pay, sonra "bu burger benim") seçilen ürünlerin tutarı kalanı aşabilir; prototip kalanla sınırlıyor ve o ödemeyi ürüne bağlamıyor. API'de kural netleştirilecek.
+- [ ] Kasa ekranı (web) henüz yok: API hazır, ama panelden ödeme alınamıyor. Bu arada "Siparişler" panelinde masa kapatmak "Hesabın tamamı ödenmeden masa kapatılamaz" hatası verir (beklenen; kasa ekranıyla çözülür).
+- [ ] Ödenmiş bir ürün sonradan iptal edilirse hesapta fazla ödeme olur (kalan eksi) ve masa kapanmaz; kasada o ödeme geri alınıp yeniden alınmalı. İptal eden kişiye bunu iptal anında söylemek için `ordering`'in ödeme bilgisine ihtiyacı var (billing'den bir port ya da olay); şimdilik yok.
+- [ ] Masa kapandıktan sonra aynı `Idempotency-Key` ile gelen ödeme tekrarı ilk cevabı değil 404 alır (kilit açık adisyon arar). Nadir; gerekirse anahtara göre kapalı adisyondan cevap verilebilir.
+- [ ] Ödemeyi kimin aldığı/geri aldığı kaydediliyor (`takenById`, `voidedById`) ama hesapta isim gösterilmiyor (kullanıcılar `identity`'de).
+- [ ] `GET /bills` her açık masa için ayrı okuma yapıyor; onlarca masada sorun değil, yüzlerce masada tek sorguya çevrilmeli.
 - [ ] Paylaşılan porsiyon yalnızca eşit parçalara bölünüyor (½, ⅓, ¼); farklı oranlar yok.
 - [ ] İndirim, ürün iptali ve iade (gerekçeli, müdür onaylı, denetim kaydı), gün sonu raporu ve misafirin telefondan iyzico ile ödemesi kasa çekirdeğinden sonra.
 - [ ] Kart ödemesi yalnızca kayıt; gerçek POS cihazı bağlantısı yok.
