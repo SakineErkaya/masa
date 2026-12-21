@@ -148,3 +148,15 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Geri dönüş isteğin "nereden" demesini ister (`from: "READY"`).** `from` olmadan yalnızca ileri adımlar geçer. Aksi hâlde eski görüntüdeki bir panelin "Hazırlamaya başla" isteği, mutfağın az önce hazır yaptığı tabağı sessizce geri çekerdi; şimdi 409 alır ve güncel hâli görür. Hazır ve servis saatleri (`readyAt`, `servedAt`) aynı UPDATE ile yazılır, geri dönüşte hazır saati silinir.
 
 **"Tükendi" kendi ucundan değişir (`PUT /menu/items/:id/availability`, Sahip, Yönetici, Mutfak).** Genel `PATCH` ucunu Mutfak'a açıp alan bazında yasak koymak, her yeni alanda yetkiyi unutma riski taşırdı. `PUT` çünkü istek tek bir değeri baştan yazar; iki kez gelse de sonuç aynı.
+
+**Mutfak ekranı fişleri sütunlara dizerken gerçek yükseklikleri ölçer.** Prototip satır yüksekliklerini sabit sayılarla tahmin ediyordu; gerçek veride uzun bir seçenek iki satıra kayınca tahmin tutmaz ve sütunun altındaki yemek ekrandan taşar. Ekran aynı parçaları görünmeyen bir katmanda sütun genişliğinde çizer, `useLayoutEffect` ile ekrana çizilmeden önce ölçer; dizme (`model/columns.ts`) bu ölçülerle çalışan saf bir fonksiyondur ve birim testlidir. Elenen: CSS çok sütunlu düzen (`column-fill`), "Masa 12, devamı" başlığını ve "+N sütun" sayısını veremiyor.
+
+**Bölüm ekranında son açık satıra dokunmak fişi bitirmekle aynıdır** ve "Geri al" bildirimi çıkar. Aksi hâlde fiş sessizce ekrandan kalkıyordu.
+
+**Pas'ta fişi bitirmek yalnızca hazır ürünleri servis eder;** hazır olmayanlar fişte kalır. Başlangıçlar ana yemeği beklemeden çıkabilir. Pas'ta "Son biten" yoktur, çünkü servis edildi geri alınamaz; yalnızca 6 saniyelik "Geri al" vardır.
+
+**Dokunuş ekranda hemen görünür, istek arkadan gider** (iyimser). Başarısız olursa satır sunucudaki hâline döner ve hata gösterilir. Mutfakta beklemek, iki kez dokunmaya yol açar.
+
+**Zil ses dosyası değil, Web Audio ile üretilen iki kısa notadır** ve yalnızca o ekranın daha önce göstermediği bir fiş gelince çalar; ekran değiştirmek çaldırmaz. Tarayıcı sesi bir dokunuştan sonra açtığı için ekran "Başlat" ile açılır; aynı dokunuş Wake Lock'u da ister.
+
+**Hangi ekran olduğu cihazda saklanır, adres ondan üstündür** (`/kitchen?ekran=sicak|soguk|bar|pas`). Her tablet bir kez ayarlanır; istenirse tablete doğrudan adres verilir.

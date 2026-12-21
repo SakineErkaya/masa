@@ -42,12 +42,15 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Panelde masa ekleme ve düzenleme, salon planı, QR çıktısı, QR kodunu yenileme.
 
 ## Mutfak
-- [ ] Mutfak ekranı ve tablete PIN ile giriş.
+- [ ] Tablete PIN ile giriş (mutfak ekranı şimdilik `kitchen@` hesabıyla açılıyor).
 - [ ] "Tükendi" değişince olay yazılmıyor: açık misafir menüleri ve panel eski bilgiyi sayfa yenilenene kadar gösterir (sipariş gönderirken sunucu yine reddeder).
 - [ ] Bölümler sabit üç tane (`Station`: Sıcak, Soğuk, Bar); restoranın kendi bölümlerini tanımlaması yok.
-- [ ] Mutfak ekranı şimdilik `kitchen@` hesabıyla açılır; tablete PIN ile cihaz girişi ayrı iş.
 - [ ] Sarı ve kırmızı süre eşikleri prototipte sabit; restoran ayarı olmalı mı, ürünün hazırlık süresine mi bağlanmalı, karar verilmedi.
-- [ ] Yeni sipariş sesi: tarayıcı sesi ancak bir dokunuştan sonra çalar ("Başlat" düğmesi). Ekranın kararmaması için Wake Lock; desteklemeyen tarayıcıda ne olacağı belli değil.
+- [ ] Wake Lock desteklemeyen ya da reddeden cihazda ekran "Ekran kararabilir" yazar ama kararmayı önleyemez; gerçek tablette (özellikle iPad Safari) denenmedi. Ses de gerçek cihazda denenmedi.
+- [ ] Aynı masanın ayrı siparişleri (ör. sonradan gelen tatlılar) Pas'ta ayrı fiş olarak görünür; masaya göre birleştirmek düşünülebilir.
+- [ ] Pas'ta servis 6 saniye bekletilir; bu sırada sekme kapanırsa istek gönderilmeye çalışılır ama sayfa kapanırken giden isteğin ulaşması garanti değil.
+- [ ] Tükenenler paneli açık beyaz `Sheet`; karanlık mutfak ekranında göz alabilir.
+- [ ] Mutfak ekranının otomatik tarayıcı testi yok (Playwright); elle denendi.
 - [ ] "Son biten" yalnızca açık masaların siparişlerinden gelir (`readyAt`/`servedAt`); masa kapanınca geri getirilemez. Kaç fiş gösterileceği ekranla belirlenecek.
 - [ ] Çok uzun tek fiş (ör. 30 satır) birden fazla sütuna yayılır; sütun sayısını aşarsa "+N sütun" dışında bir çözüm yok.
 

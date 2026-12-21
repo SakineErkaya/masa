@@ -15,5 +15,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Signed-in areas only. Login/register are left out on purpose: redirecting them based on a
   // cookie that might be invalid could bounce between /login and /dashboard forever.
-  matcher: ["/dashboard/:path*"],
+  matcher: ["/dashboard/:path*", "/kitchen/:path*"],
 };

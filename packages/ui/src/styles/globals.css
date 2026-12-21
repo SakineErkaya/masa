@@ -20,9 +20,12 @@
   --color-station-hot: var(--station-hot);
   --color-station-cold: var(--station-cold);
   --color-station-bar: var(--station-bar);
-  /* Kitchen display: the whole ticket takes the color of its waiting time (plus icon and text) */
+  /* Kitchen display: the waiting time colors only the ticket header (plus icon); bodies stay calm */
   --color-kitchen: var(--kitchen);
   --color-kitchen-foreground: var(--kitchen-foreground);
+  --color-kitchen-muted: var(--kitchen-muted);
+  --color-kitchen-line: var(--kitchen-line);
+  --color-ticket: var(--ticket);
   --color-ticket-fresh: var(--ticket-fresh);
   --color-ticket-fresh-foreground: var(--ticket-fresh-foreground);
   --color-ticket-soon: var(--ticket-soon);
@@ -74,7 +77,14 @@
   --animate-fill-x: fill-x 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fill-y: fill-y 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-wipe: wipe 900ms ease-out both;
+  /* A new kitchen ticket: its header lights up once, then settles */
+  --animate-arrive: arrive 1.2s ease-out;
 
+  @keyframes arrive {
+    from {
+      filter: brightness(1.6);
+    }
+  }
   @keyframes reveal {
     from {
       opacity: 0;
@@ -104,13 +114,16 @@
 
 :root {
   /* The kitchen display is always dark, so these have no .dark variant */
-  --kitchen: oklch(0.178 0.03 332.4);
+  --kitchen: oklch(0.191 0.024 336.8);
   --kitchen-foreground: oklch(1 0 0);
-  --ticket-fresh: oklch(0.299 0.049 332.9);
+  --kitchen-muted: oklch(1 0 0 / 58%);
+  --kitchen-line: oklch(1 0 0 / 9%);
+  --ticket: oklch(0.253 0.03 331.4);
+  --ticket-fresh: oklch(0.347 0.053 332);
   --ticket-fresh-foreground: oklch(1 0 0);
-  --ticket-soon: oklch(0.85 0.157 83);
-  --ticket-soon-foreground: oklch(0.207 0.041 335.2);
-  --ticket-late: oklch(0.539 0.201 24.5);
+  --ticket-soon: oklch(0.834 0.141 85.4);
+  --ticket-soon-foreground: oklch(0.213 0.037 337.9);
+  --ticket-late: oklch(0.615 0.19 27.5);
   --ticket-late-foreground: oklch(1 0 0);
   --station-hot: oklch(0.553 0.173 35.6);
   --station-cold: oklch(0.54 0.09 221.9);
