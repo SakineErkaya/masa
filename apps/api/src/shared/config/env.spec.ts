@@ -15,6 +15,8 @@ const r2 = {
   R2_PUBLIC_URL: "https://images.example.com",
 };
 
+const proxy = { PROXY_SECRET: "p".repeat(32) };
+
 describe("validateEnv storage settings", () => {
   it("uses the disk when nothing is set", () => {
     expect(validateEnv(base).STORAGE_DRIVER).toBe("disk");
@@ -26,7 +28,15 @@ describe("validateEnv storage settings", () => {
 
   it("refuses the disk in production, where files would be lost on every deploy", () => {
     expect(() => validateEnv({ ...base, NODE_ENV: "production" })).toThrow("STORAGE_DRIVER");
-    expect(validateEnv({ ...base, ...r2, NODE_ENV: "production" }).STORAGE_DRIVER).toBe("r2");
+    expect(validateEnv({ ...base, ...r2, ...proxy, NODE_ENV: "production" }).STORAGE_DRIVER).toBe("r2");
+  });
+});
+
+describe("validateEnv rate limit settings", () => {
+  it("needs the proxy secret in production, where every visitor arrives through the web server", () => {
+    expect(() => validateEnv({ ...base, ...r2, NODE_ENV: "production" })).toThrow("PROXY_SECRET");
+    expect(() => validateEnv({ ...base, PROXY_SECRET: "short" })).toThrow("PROXY_SECRET");
+    expect(validateEnv(base).PROXY_SECRET).toBeUndefined();
   });
 });
 

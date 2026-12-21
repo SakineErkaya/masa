@@ -24,6 +24,9 @@ export const envSchema = z
     // Address the browser connects to for live updates. Unset: the page's own host on port 4000,
     // which also works from a phone on the local network.
     REALTIME_URL: z.url().optional(),
+    // Shared with the web app: its /api proxy sends the visitor's IP with this, and only then is
+    // that IP believed (rate limits). Unset locally: requests are counted by their own address.
+    PROXY_SECRET: z.string().min(32, "PROXY_SECRET must be at least 32 characters (openssl rand -base64 48)").optional(),
     // Where uploaded images go: the local disk (development) or Cloudflare R2
     STORAGE_DRIVER: z.enum(["disk", "r2"]).default("disk"),
     R2_ACCOUNT_ID: z.string().min(1).optional(),
@@ -34,6 +37,10 @@ export const envSchema = z
     R2_PUBLIC_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && !env.PROXY_SECRET) {
+      // Without it every visitor would look like the web server: one rate limit for everybody
+      ctx.addIssue({ code: "custom", path: ["PROXY_SECRET"], message: "Required in production" });
+    }
     if (env.STORAGE_DRIVER === "r2") {
       for (const key of R2_KEYS) {
         if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required when STORAGE_DRIVER is r2" });

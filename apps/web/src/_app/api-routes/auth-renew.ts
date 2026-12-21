@@ -1,5 +1,6 @@
 import { AUTH_COOKIES } from "@repo/shared/auth";
 import { NextResponse, type NextRequest } from "next/server";
+import { visitorHeaders } from "@/shared/api/index.server";
 import { API_URL } from "@/shared/config";
 import { safeRedirectPath } from "@/shared/lib";
 
@@ -19,7 +20,8 @@ export async function GET(request: NextRequest) {
   try {
     apiResponse = await fetch(`${API_URL}/api/auth/refresh`, {
       method: "POST",
-      headers: { cookie: `${AUTH_COOKIES.refresh}=${refreshToken}` },
+      // The visitor's IP too: refresh is rate limited per visitor, not per web server
+      headers: { ...visitorHeaders(request.headers), cookie: `${AUTH_COOKIES.refresh}=${refreshToken}` },
       cache: "no-store",
     });
   } catch {

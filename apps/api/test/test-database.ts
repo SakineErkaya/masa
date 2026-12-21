@@ -1,3 +1,5 @@
+export const TEST_PROXY_SECRET = "test-proxy-secret-".padEnd(40, "x");
+
 // E2E tests use a separate database so they can wipe data without touching dev data
 const TEST_DB_NAME = "masa_test";
 
@@ -22,12 +24,14 @@ export function testDatabaseEnv() {
     APP_DATABASE_URL: toTestDatabase("APP_DATABASE_URL"),
     SYSTEM_DATABASE_URL: toTestDatabase("SYSTEM_DATABASE_URL"),
     REDIS_URL: testRedisUrl(),
+    // Tests send it as the web proxy would (rate-limit.e2e-spec)
+    PROXY_SECRET: TEST_PROXY_SECRET,
   };
 }
 
 // Redis database 1, so test keys never mix with development data in database 0. (Pub/sub channels
 // are shared by all databases; rooms are named after restaurant ids, so messages reach no one.)
-function testRedisUrl(): string {
+export function testRedisUrl(): string {
   const url = new URL(process.env["REDIS_URL"] ?? "redis://localhost:6379");
   url.pathname = "/1";
   return url.toString();

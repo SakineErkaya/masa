@@ -21,6 +21,7 @@
     "dev": {
       "dependsOn": ["^build", "db:generate"],
       "env": ["API_URL"],
+      "passThroughEnv": ["PROXY_SECRET"],
       "cache": false,
       "persistent": true
     },
