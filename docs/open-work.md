@@ -44,6 +44,11 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 ## Mutfak
 - [ ] Mutfak ekranı ve tablete PIN ile giriş.
 - [ ] Mutfak rolü ürünü "tükendi" yapabilmeli; fiyat ve içerik değiştiremez.
+- [ ] Bölüm yönlendirmesi için ürünün (ya da kategorinin) bir bölümü olmalı (Sıcak, Soğuk, Bar); şemada henüz yok. Bölüm listesi restorana göre değişebilir.
+- [ ] Sarı ve kırmızı süre eşikleri prototipte sabit; restoran ayarı olmalı mı, ürünün hazırlık süresine mi bağlanmalı, karar verilmedi.
+- [ ] Yeni sipariş sesi: tarayıcı sesi ancak bir dokunuştan sonra çalar ("Başlat" düğmesi). Ekranın kararmaması için Wake Lock; desteklemeyen tarayıcıda ne olacağı belli değil.
+- [ ] "Son biten" prototipte sınırsız ve sayfa yenilenince sıfırlanır; üründe kaç fiş tutulacağı ve eski fişler için geçmiş görünümü olup olmayacağı belirlenmedi.
+- [ ] Çok uzun tek fiş (ör. 30 satır) birden fazla sütuna yayılır; sütun sayısını aşarsa "+N sütun" dışında bir çözüm yok.
 
 ## Kalite ve diğer
 - [ ] Misafir menüsü için otomatik tarayıcı testleri (Playwright).

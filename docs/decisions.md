@@ -120,3 +120,19 @@ Projede verilen kararlar, gerekçeleri ve elenen seçenekler. Her yeni karar ilg
 **Ekranlar olay gelince listeyi yeniler, istekler birleştirilir (`coalesce`):** aynı anda tek istek çalışır, arada gelenler bitince tek bir tekrar olur. Arka arkaya üç olay üç paralel istek açsaydı, sırasız dönen eski bir yanıt yenisinin üstüne yazılabilirdi.
 
 **Yoklama kalkmadı, güvenlik ağı oldu:** bağlıyken 30 saniye, bağlantı yokken 5 saniye. Misafir yalnızca sonuçlanmamış siparişi varken bağlanır; menüye bakan telefon bağlantı açmaz.
+
+## Mutfak ekranı
+
+Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak: büyük KDS ürünlerinin bölüm yönlendirmesi, pas (expo) ekranı ve "all day" sayımı ([Fleksa](https://fleksa.com/docs/kitchen-display/6-9-location-routing), [Toast Expo](https://doc.toasttab.com/doc/platformguide/adminUsingExpo.html), [Toast All Day](https://support.toasttab.com/en/article/KDS-All-Day-1493055871075)).
+
+**Her ürün kendi bölümünün ekranına gider (Sıcak, Soğuk, Bar), masayı Pas ekranı birleştirir.** Tek ekranda bütün masayı göstermek kalabalık masada aşçıya başkasının işini okutuyordu. Bölüm ekranındaki fişin altında "Masada ayrıca: Soğuk 3; Bar 2, hazır" yazar: masanın geri kalanı görünür ama yer kaplamaz. Pas ekranında biten bölüm tek satıra iner. Bölüm ekranındaki onay yalnızca o bölümün kısmını, Pas'taki onay bütün fişi bitirir.
+
+**Durum rengi yalnızca fiş başlığındadır** (mor yeni, sarı yaklaşıyor, kırmızı gecikti); gövde hep aynı koyu renk. İlk denemede bütün fiş renkleniyordu; canlı renkler, birkaç yazı tipi ve boyutla birlikte ekran karışık görünüyordu. Şimdi tek yazı tipi (Ysabeau Office), iki kalınlık, dört boyut.
+
+**Fişler sabit genişlikli sütunlara dizilir, en eski sol üstte.** Uzun fiş bir sonraki sütunda "Masa 12, devamı" başlığıyla sürer; bir sütuna sığan fiş bölünmez. Elenen seçenekler: kalabalık fişte yazıyı küçültmek (uzaktan okunmaz) ve fişin içini kaydırmak (aşçıya elle kaydırma yaptırır, alttaki satır gözden kaçar). Görünmeyen sütun varsa "+N sütun" etiketi çıkar.
+
+**Sağda "Toplam bekleyen" listesi var:** aynı ürün ve aynı seçenek bütün fişlerden toplanır ("5 Izgara köfte, az pişmiş"); satıra dokununca o ürün fişlerde vurgulanır. Aşçı aynı ürünü tek seferde hazırlar. Dik tablette yer olmadığı için gizlenir.
+
+**Çıkarma ve notlar ("Soğansız", "Çok acı olmasın") beyaz zeminli ayrı satırlardır ve kısaltılmaz;** seçenekler ("Az pişmiş") sönük ikinci satırdadır. Kaçırılması en pahalı bilgi en çok göze batmalı.
+
+**Yanlış dokunuş geri alınabilir:** satıra dokunmak ürünü bitirir, tekrar dokunmak geri alır; fişi bitirince 6 saniye "Geri al" çıkar, "Son biten" kapanan fişi geri getirir. Mutfakta ıslak elle yanlış dokunuş sık olur, onay penceresi ise işi yavaşlatır.
