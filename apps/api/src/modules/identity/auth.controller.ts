@@ -9,6 +9,7 @@ import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "./auth.cookies
 import { Public } from "./auth.decorators";
 import { AuthService } from "./auth.service";
 import { CurrentUser } from "./current-user.decorator";
+import { byBodyField, byIp, RateLimit } from "../../shared/rate-limit/rate-limit.decorator";
 
 @Controller("auth")
 export class AuthController {
@@ -23,6 +24,7 @@ export class AuthController {
 
   // Creates user + restaurant + OWNER membership, then signs in
   @Public()
+  @RateLimit([{ name: "register-ip", limit: 5, windowSec: 3600, key: byIp }])
   @Post("register")
   async register(
     @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
@@ -35,6 +37,11 @@ export class AuthController {
 
   // Tokens travel only in httpOnly cookies; the body carries the profile, never a token
   @Public()
+  // Per e-mail stops guessing one account's password from many addresses; per IP, many accounts
+  @RateLimit([
+    { name: "login-ip", limit: 30, windowSec: 60, key: byIp },
+    { name: "login-email", limit: 10, windowSec: 900, key: byBodyField("email") },
+  ])
   @Post("login")
   @HttpCode(200)
   async login(
@@ -47,6 +54,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimit([{ name: "refresh-ip", limit: 60, windowSec: 60, key: byIp }])
   @Post("refresh")
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

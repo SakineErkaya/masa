@@ -115,7 +115,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Kayıt/giriş, restoran oluşturma, rol kontrolü (`identity`, `tenancy`): httpOnly cookie JWT + refresh rotasyonu, global `JwtAuthGuard` (`@Public()` ile istisna), `@Roles()` + `RolesGuard`
 - [x] Web giriş/kayıt/çıkış (FSD'nin ilk uygulaması): aynı origin (`/api/*` rewrite), `proxy.ts` iyimser kontrol + `/api/auth/renew` ile sessiz yenileme, `entities/session` DAL (`getSession`/`requireSession`), Steiger `lint`'te
 - [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`
-- [ ] Rate limiting (Redis tabanlı; Redis'i API'ye bağlarken, canlıya çıkmadan önce şart)
+- [x] İstek sınırlama (`shared/rate-limit`): uç başına `@RateLimit([{ name, limit, windowSec, key }])`, global guard, Redis'te Lua ile sabit pencere, Redis yoksa geçer; giriş e-posta başına, sipariş/bilet misafir oturumu başına, diğerleri IP başına. Gerçek IP web'in `proxy.ts`'inden imzalı başlıkla gelir (`PROXY_SECRET`, `x-masa-client-ip`); sunucu tarafı çağrılar ve `/api/auth/renew` da gönderir. Testler her testten önce sayaçları siler
 - [ ] Mutfak tableti PIN ile cihaz girişi (KDS aşamasında; token `type: "device"`)
 - [ ] Şifremi unuttum (canlıdan önce; `MailService` adapter: yerelde Mailpit, canlıda Resend)
 - [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)

@@ -160,3 +160,13 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Zil ses dosyası değil, Web Audio ile üretilen iki kısa notadır** ve yalnızca o ekranın daha önce göstermediği bir fiş gelince çalar; ekran değiştirmek çaldırmaz. Tarayıcı sesi bir dokunuştan sonra açtığı için ekran "Başlat" ile açılır; aynı dokunuş Wake Lock'u da ister.
 
 **Hangi ekran olduğu cihazda saklanır, adres ondan üstündür** (`/kitchen?ekran=sicak|soguk|bar|pas`). Her tablet bir kez ayarlanır; istenirse tablete doğrudan adres verilir.
+
+## İstek sınırlama
+
+**Kendi guard'ımız, Redis'te sabit pencere.** Uç başına `@RateLimit({ name, limit, windowSec, key })`; global guard sayacı Redis'te tek bir Lua betiğiyle artırır (`INCR`, ilk istekte `PEXPIRE`), böylece sayma ve süre koyma bölünemez. Elenen: `@nestjs/throttler` + topluluk Redis deposu (anahtarı uç başına e-posta ya da misafir oturumu yapmak için iki pakete de ek kod gerekiyordu, yeni bağımlılık) ve kayan pencere (pencere sınırında iki kata kadar istek geçmesini önler ama her istekte sıralı küme işi; bu uçlar için sabit pencere yeterli).
+
+**Mümkünse kimliğe bağlı sınır, IP yalnızca kimlik yokken.** Giriş e-posta başına, sipariş ve canlı bağlantı bileti misafir oturumu başına sayılır; bunlar sahte başlıkla atlatılamaz. Kayıt, misafir oturumu açma ve okuma uçları IP başına sayılır. Bir restoranın bütün misafirleri aynı Wi-Fi'dan (tek IP) gelebileceği için IP sınırları cömerttir.
+
+**Gerçek IP imzalı başlıkla gelir.** Tarayıcı API'ye Vercel üzerinden gider; Vercel ve Railway'in `X-Forwarded-For` davranışı belgelerde net değil, API büyük ihtimalle Vercel'in IP'sini görür (o zaman herkes tek kişi sayılırdı). Web'in `proxy.ts`'i her `/api` isteğine istemcinin IP'sini (`x-masa-client-ip`) ve iki sunucunun bildiği `PROXY_SECRET`'ı ekler; API IP'ye yalnızca anahtar doğruysa (sabit süreli karşılaştırma) güvenir. Doğrudan Railway'e gelen istek anahtarsızdır ve bağlantının kendi adresiyle sayılır. Aynı başlıkları web sunucusunun kendi çağrıları da gönderir (sunucuda çizilen misafir menüsü, `serverApiFetch`, `/api/auth/renew`); yoksa bütün misafirler web sunucusunun tek IP'si sayılır ve bir restoranın kalabalığı herkesi engellerdi. Proxy, tarayıcının aynı adla gönderdiği başlıkları önce siler. Elenen: platform başlığına güvenmek (sahtelenebilir ya da herkesi tek IP yapar) ve hiç IP sınırı koymamak (kayıt ve oturum açma korumasız kalırdı).
+
+**Redis yoksa istek geçer** (uyarı kaydıyla). Sağlık kontrolü kararıyla aynı: Redis düşünce sipariş akışı durmamalı. Sınır aşılınca 429, `Retry-After` başlığı ve Türkçe mesaj döner.

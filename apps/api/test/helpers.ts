@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
+import { Redis } from "ioredis";
 import { Client } from "pg";
 import request, { type Response } from "supertest";
 import { AppModule } from "../src/app.module";
@@ -9,7 +10,8 @@ import { PasswordService } from "../src/modules/identity/password.service";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { ImageStorage } from "../src/shared/storage/image-storage";
 import { MemoryImageStorage } from "./memory-image-storage";
-import { assertTestDatabase } from "./test-database";
+import { RATE_LIMIT_PREFIX } from "../src/shared/rate-limit/rate-limiter.service";
+import { assertTestDatabase, testRedisUrl } from "./test-database";
 
 export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -39,6 +41,7 @@ export async function resetDatabase(): Promise<void> {
   } finally {
     await client.end();
   }
+  await resetRateLimits();
 }
 
 export async function seedOwner(app: INestApplication, email = "owner@example.com", password = "secret123") {
@@ -77,4 +80,17 @@ export async function seedMember(
 export async function loginCookie(app: INestApplication, email: string, password = "secret123") {
   const res = await request(app.getHttpServer()).post("/api/auth/login").send({ email, password }).expect(200);
   return `access_token=${getCookie(res, "access_token")?.value}`;
+}
+
+// Every test starts with fresh limits: suites sign in as the same owner many times
+export async function resetRateLimits(): Promise<void> {
+  const url = testRedisUrl();
+  if (!url.endsWith("/1")) throw new Error(`Refusing to clear rate limits outside the test Redis database (${url})`);
+  const redis = new Redis(url);
+  try {
+    const keys = await redis.keys(`${RATE_LIMIT_PREFIX}*`);
+    if (keys.length > 0) await redis.del(...keys);
+  } finally {
+    redis.disconnect();
+  }
 }

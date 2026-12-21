@@ -3,7 +3,7 @@
 Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertelenen iş aynı gün eklenir.
 
 ## Canlıya çıkmadan önce şart
-- [ ] İstek sınırlama (Redis): giriş, kayıt ve bütün `/api/public/...` uçları. Telefon oturumu açma ve sipariş gönderme dahil.
+- [ ] `PROXY_SECRET`: Railway'de (API) ve Vercel'de (web) aynı değer; API canlıda onsuz açılmaz. İlk canlı denemede Vercel'in `x-forwarded-for` ilk değerinin gerçekten ziyaretçi olduğu doğrulanacak (iki farklı ağdan giriş denemesi ayrı sayılmalı).
 - [ ] Şifremi unuttum (`MailService`: yerelde Mailpit, canlıda Resend).
 - [ ] Vercel'de `API_URL` build'den önce tanımlı olmalı.
 - [ ] Railway'de `REDIS_URL`, `WEB_ORIGINS` (Vercel adresi) ve `REALTIME_URL` (API'nin dış adresi) tanımlı olmalı; anlık bağlantı ilk canlı denemede doğrulanacak.
@@ -23,7 +23,6 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Adisyon kapatılmazsa masadan kalkan misafirin telefonu sipariş vermeye devam edebilir. Uzun süre açık kalan adisyon için uyarı düşünülecek.
 - [ ] Misafir yalnızca kendi telefonunun siparişlerini görüyor; masanın tamamı ve toplam hesap sonra.
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
-- [ ] Onaylı telefonun art arda sipariş göndermesine sınır yok (istek sınırlama ile).
 - [ ] Eski `GuestSession` kayıtlarını temizleyen görev (BullMQ ile).
 - [ ] Sipariş notu ("soğansız") ve garson çağırma.
 - [ ] Personele "masa kodu kilitlendi" bilgisi ve kodu yenileme.
@@ -61,3 +60,10 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Yanlış restoran adresi doğru ekranı gösteriyor ama HTTP 200 dönüyor (bilerek; gerekirse değiştirilecek).
 - [ ] E-posta doğrulama (isteğe bağlı).
 - [ ] Yerelde `pnpm dev` açıkken `packages/shared`'a yeni bir dışa aktarım eklenince Nest'in izleme derlemesi onu görmüyor ve hata veriyor; geliştirme sunucusunu yeniden başlatmak çözüyor. Nedeni araştırılmadı.
+
+## İstek sınırlama
+- [ ] Sınırlar koddadır (uç başına `@RateLimit`), ortam değişkeniyle ayarlanamaz; gerçek kullanımda değerler gözden geçirilecek.
+- [ ] Giriş yapmış personelin uçlarına sınır yok (yalnızca giriş, kayıt, yenileme ve misafir uçları).
+- [ ] API'yi doğrudan çağıran istemciler (ileride garson uygulaması) bağlantının adresiyle sayılır; Railway'in kenar sunucusu araya girdiği için hepsi tek ziyaretçi görünebilir. Garson uygulaması gelince ona da kendi kimliğiyle (oturum) sınır konacak.
+- [ ] Sabit pencere: pencere sınırında kısa süre iki kata kadar istek geçebilir (bilerek).
+- [ ] Parola deneme sınırı hesap başına 15 dakikada 10; bu, birinin başkasının hesabını 15 dakika kilitleyebilmesi demek. Hesap sahibine e-posta ile bildirim yok.

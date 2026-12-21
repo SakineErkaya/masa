@@ -10,10 +10,16 @@ import { Public } from "../../identity/auth.decorators";
 import { TicketService } from "../../realtime/ticket.service";
 import { GuestTableService, type GuestAddress } from "../application/guest-table.service";
 import { PlaceOrderService } from "../application/place-order.service";
+import { byCookie, byIp, RateLimit } from "../../../shared/rate-limit/rate-limit.decorator";
 
 const GUEST_COOKIE = "guest_token";
 // Longer than any meal; admission itself already ends when the check closes
 const GUEST_COOKIE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+// A restaurant's guests may all share one Wi-Fi, so IP limits are generous; the phone's own
+// session is the tighter key where there is one
+const readLimit = { name: "public-read-ip", limit: 600, windowSec: 60, key: byIp };
+const byPhone = byCookie(GUEST_COOKIE);
 
 // Open to guests. The table comes from the QR address, the phone from its cookie.
 // Every change answers with the new state, so the phone needs no second request.
@@ -27,12 +33,14 @@ export class GuestOrdersController {
     private readonly tickets: TicketService,
   ) {}
 
+  @RateLimit([readLimit])
   @Get("state")
   @Header("Cache-Control", "no-store")
   getState(@Param("slug") slug: string, @Param("code") code: string, @Req() req: Request) {
     return this.guests.getState(addressOf(slug, code, req));
   }
 
+  @RateLimit([{ name: "guest-session-ip", limit: 60, windowSec: 60, key: byIp }])
   @Post("session")
   @HttpCode(200)
   async startSession(
@@ -56,6 +64,8 @@ export class GuestOrdersController {
     return this.guests.getState({ ...address, token: token ?? address.token });
   }
 
+  // Wrong codes also lock the table's code after a few tries (GuestTableService)
+  @RateLimit([{ name: "guest-join-ip", limit: 30, windowSec: 60, key: byIp }])
   @Post("join")
   @HttpCode(200)
   async join(
@@ -69,6 +79,10 @@ export class GuestOrdersController {
     return this.guests.getState(address);
   }
 
+  @RateLimit([
+    { name: "guest-order-phone", limit: 10, windowSec: 60, key: byPhone },
+    { name: "guest-order-ip", limit: 120, windowSec: 60, key: byIp },
+  ])
   @Post("orders")
   @HttpCode(200)
   async placeOrder(
@@ -87,6 +101,10 @@ export class GuestOrdersController {
 
   // Live updates of this table only. Needs the phone's session, like ordering does: someone who
   // only looks at the menu has nothing to follow.
+  @RateLimit([
+    { name: "guest-ticket-phone", limit: 30, windowSec: 60, key: byPhone },
+    { name: "guest-ticket-ip", limit: 300, windowSec: 60, key: byIp },
+  ])
   @Post("ticket")
   @HttpCode(200)
   async ticket(@Param("slug") slug: string, @Param("code") code: string, @Req() req: Request) {
