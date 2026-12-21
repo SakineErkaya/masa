@@ -14,6 +14,14 @@ export const registerSchema = z.object({
   restaurantName: restaurantNameSchema,
 });
 
+// "Şifremi unuttum": the answer is the same whether or not the account exists
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+// The token comes from the link in the e-mail; the new password follows the signup policy
+export const resetPasswordSchema = z.object({
+  token: z.string().min(20).max(200),
+  password: passwordSchema,
+});
+
 // Login must not re-apply the signup policy: tightening it later would lock out existing users
 export const loginSchema = z.object({
   email: emailSchema,
@@ -40,3 +48,5 @@ export type AuthProfile = z.infer<typeof authProfileSchema>;
 
 // Cookie names are part of the contract: the API sets them, the web's proxy and server code read them
 export const AUTH_COOKIES = { access: "access_token", refresh: "refresh_token" } as const;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

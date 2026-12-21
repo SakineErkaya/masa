@@ -1,6 +1,15 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from "@repo/shared/auth";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type RegisterInput,
+  type ResetPasswordInput,
+} from "@repo/shared/auth";
 import type { Request, Response } from "express";
 import type { Env } from "../../shared/config/env";
 import { ZodValidationPipe } from "../../shared/validation/zod-validation.pipe";
@@ -8,8 +17,9 @@ import type { AccessTokenPayload } from "./access-token";
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from "./auth.cookies";
 import { Public } from "./auth.decorators";
 import { AuthService } from "./auth.service";
-import { CurrentUser } from "./current-user.decorator";
 import { byBodyField, byIp, RateLimit } from "../../shared/rate-limit/rate-limit.decorator";
+import { CurrentUser } from "./current-user.decorator";
+import { PasswordResetService } from "./password-reset.service";
 
 @Controller("auth")
 export class AuthController {
@@ -17,6 +27,7 @@ export class AuthController {
 
   constructor(
     private readonly auth: AuthService,
+    private readonly passwordReset: PasswordResetService,
     config: ConfigService<Env, true>,
   ) {
     this.secureCookies = config.get("NODE_ENV", { infer: true }) === "production";
@@ -51,6 +62,27 @@ export class AuthController {
     const session = await this.auth.login(body);
     setAuthCookies(res, session, this.secureCookies);
     return session.profile;
+  }
+
+  // Always 204, account or not. Per e-mail: nobody can flood one inbox with links.
+  @Public()
+  @RateLimit([
+    { name: "reset-request-ip", limit: 10, windowSec: 3600, key: byIp },
+    { name: "reset-request-email", limit: 3, windowSec: 3600, key: byBodyField("email") },
+  ])
+  @Post("password/forgot")
+  @HttpCode(204)
+  forgotPassword(@Body(new ZodValidationPipe(forgotPasswordSchema)) body: ForgotPasswordInput) {
+    this.passwordReset.request(body.email);
+  }
+
+  // Signs the user out everywhere; they sign in again with the new password
+  @Public()
+  @RateLimit([{ name: "reset-ip", limit: 20, windowSec: 3600, key: byIp }])
+  @Post("password/reset")
+  @HttpCode(204)
+  resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput) {
+    return this.passwordReset.reset(body.token, body.password);
   }
 
   @Public()

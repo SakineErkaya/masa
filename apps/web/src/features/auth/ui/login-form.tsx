@@ -2,6 +2,7 @@
 
 import { loginSchema } from "@repo/shared/auth";
 import { Button } from "@repo/ui/components/button";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { FormError, FormField } from "@/shared/ui";
@@ -46,6 +47,9 @@ export function LoginForm({ next }: { next: string }) {
         errors={state.fieldErrors.password}
         required
       />
+      <Link href="/forgot-password" className="-mt-2 justify-self-end text-sm text-muted-foreground underline-offset-4 hover:underline">
+        Parolamı unuttum
+      </Link>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </Button>

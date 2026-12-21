@@ -74,7 +74,7 @@ Proje dokümanı (kapsam, mimari, veri modeli, takvim): https://claude.ai/artifa
 ## Yerel geliştirme
 
 ```bash
-docker compose up -d   # PostgreSQL (5432) ve Redis (6379)
+docker compose up -d   # PostgreSQL (5432), Redis (6379), Mailpit (giden e-postalar: http://localhost:8025)
 pnpm install
 pnpm dev               # web: http://localhost:3000, api: http://localhost:4000
 cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliğinden sonra
@@ -117,7 +117,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] Tarayıcıdaki `apiFetch` 401 alırsa tek uçuşlu (single-flight) yenileme + bir kez tekrar; olmazsa `/login?next=`
 - [x] İstek sınırlama (`shared/rate-limit`): uç başına `@RateLimit([{ name, limit, windowSec, key }])`, global guard, Redis'te Lua ile sabit pencere, Redis yoksa geçer; giriş e-posta başına, sipariş/bilet misafir oturumu başına, diğerleri IP başına. Gerçek IP web'in `proxy.ts`'inden imzalı başlıkla gelir (`PROXY_SECRET`, `x-masa-client-ip`); sunucu tarafı çağrılar ve `/api/auth/renew` da gönderir. Testler her testten önce sayaçları siler
 - [ ] Mutfak tableti PIN ile cihaz girişi (KDS aşamasında; token `type: "device"`)
-- [ ] Şifremi unuttum (canlıdan önce; `MailService` adapter: yerelde Mailpit, canlıda Resend)
+- [x] Parola sıfırlama (`/forgot-password`, `/reset-password#<anahtar>`): `PasswordResetToken` (küresel, özeti saklanır, tek kullanımlık, 30 dk, `masa_app`'e kapalı), hesap var mı belli edilmez (hep 204), sıfırlayınca tüm oturumlar kapanır; `shared/mail` `Mailer` portu (yerelde Mailpit, canlıda Resend, testte bellek; `MAIL_DRIVER`, `MAIL_FROM`, `WEB_URL`)
 - [ ] E-posta doğrulama (opsiyonel, zaman kalırsa; aynı mail altyapısı)
 - [x] RLS: `masa_app`/`masa_system` rolleri, `Restaurant`/`Membership`/`RefreshToken` politikaları, `forTenant` Prisma extension'ı, e2e izolasyon testleri
 - [x] `apps/web` FSD yapısına geçiş (`src/_app`, `_pages`, `features`, `entities`, `shared`; rota dosyaları ince)
