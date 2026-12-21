@@ -18,11 +18,19 @@ type SubmitOptions = {
   formData: FormData;
   // Friendly messages for expected API statuses, e.g. { 401: "E-posta veya parola hatalı" }
   statusMessages?: Partial<Record<number, string>>;
+  // What a success returns: the signed-in profile by default, nothing (204) for the password pages
+  responseSchema?: z.ZodType;
 };
 
 // Validate in the browser with the same schema the API uses, then call the API.
-// Returns null on success (the API has set the session cookies), otherwise the state to render.
-export async function submitAuthForm({ path, schema, formData, statusMessages = {} }: SubmitOptions): Promise<AuthFormState | null> {
+// Returns null on success, otherwise the state to render.
+export async function submitAuthForm({
+  path,
+  schema,
+  formData,
+  statusMessages = {},
+  responseSchema = authProfileSchema,
+}: SubmitOptions): Promise<AuthFormState | null> {
   const input = Object.fromEntries([...formData].filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   // Never echo the password back into the page
   const { password: _password, ...values } = input;
@@ -31,11 +39,12 @@ export async function submitAuthForm({ path, schema, formData, statusMessages = 
   if (!parsed.success) return { values, fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   try {
-    await apiFetch(path, authProfileSchema, jsonBody(parsed.data));
+    await apiFetch(path, responseSchema, jsonBody(parsed.data));
     return null;
   } catch (error) {
     if (error instanceof ApiError) {
-      const known = statusMessages[error.status];
+      // 429: the API already says, in Turkish, how long to wait
+      const known = statusMessages[error.status] ?? (error.status === 429 ? error.message : undefined);
       const hasFieldErrors = Object.keys(error.fieldErrors).length > 0;
       return {
         values,

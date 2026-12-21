@@ -4,7 +4,7 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 
 ## Canlıya çıkmadan önce şart
 - [ ] `PROXY_SECRET`: Railway'de (API) ve Vercel'de (web) aynı değer; API canlıda onsuz açılmaz. İlk canlı denemede Vercel'in `x-forwarded-for` ilk değerinin gerçekten ziyaretçi olduğu doğrulanacak (iki farklı ağdan giriş denemesi ayrı sayılmalı).
-- [ ] Şifremi unuttum (`MailService`: yerelde Mailpit, canlıda Resend).
+- [ ] Resend: alan adı doğrulanmalı (SPF/DKIM); Railway'de `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (doğrulanmış adres) ve `WEB_URL` (Vercel adresi). İlk canlı denemede gerçek bir kutuya parola bağlantısı gönderilip istenmeyenlere düşmediği bakılacak.
 - [ ] Vercel'de `API_URL` build'den önce tanımlı olmalı.
 - [ ] Railway'de `REDIS_URL`, `WEB_ORIGINS` (Vercel adresi) ve `REALTIME_URL` (API'nin dış adresi) tanımlı olmalı; anlık bağlantı ilk canlı denemede doğrulanacak.
 - [ ] Railway: sağlık kontrolü `/api/health`; migration'dan sonra `pnpm db:roles`; çalışan API'ye sahip rolün adresi verilmez.
@@ -67,3 +67,10 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] API'yi doğrudan çağıran istemciler (ileride garson uygulaması) bağlantının adresiyle sayılır; Railway'in kenar sunucusu araya girdiği için hepsi tek ziyaretçi görünebilir. Garson uygulaması gelince ona da kendi kimliğiyle (oturum) sınır konacak.
 - [ ] Sabit pencere: pencere sınırında kısa süre iki kata kadar istek geçebilir (bilerek).
 - [ ] Parola deneme sınırı hesap başına 15 dakikada 10; bu, birinin başkasının hesabını 15 dakika kilitleyebilmesi demek. Hesap sahibine e-posta ile bildirim yok.
+
+## Parola sıfırlama
+- [ ] Parola değişince erişim anahtarları (access token) en fazla 15 dakika daha geçerli kalır; yalnızca yenileme anahtarları hemen iptal edilir.
+- [ ] "Parolan değişti" bildirim e-postası yok.
+- [ ] E-posta arka planda bir kez denenir; Resend o an hata verirse e-posta gitmez (kayda yazılır), kullanıcı yeniden ister. Kuyruk (BullMQ) gelince oraya taşınabilir.
+- [ ] Kullanılmış ve süresi dolmuş anahtar satırları silinmiyor; zamanlanmış temizlik yok.
+- [ ] E-posta düz HTML (logo, tasarım yok).

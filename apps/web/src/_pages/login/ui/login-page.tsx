@@ -8,10 +8,10 @@ import { safeRedirectPath } from "@/shared/lib";
 
 export const metadata: Metadata = { title: "Giriş yap" };
 
-type LoginPageProps = { searchParams: Promise<{ next?: string | string[] }> };
+type LoginPageProps = { searchParams: Promise<{ next?: string | string[]; reset?: string | string[] }> };
 
 export async function LoginPage({ searchParams }: LoginPageProps) {
-  const { next: rawNext } = await searchParams;
+  const { next: rawNext, reset } = await searchParams;
   const next = safeRedirectPath(Array.isArray(rawNext) ? rawNext[0] : rawNext);
   // Checked here, not in the proxy: the API validates the token, so a stale cookie can't cause a redirect loop
   if (await getSession()) redirect(next);
@@ -22,7 +22,12 @@ export async function LoginPage({ searchParams }: LoginPageProps) {
         <CardTitle>Giriş yap</CardTitle>
         <CardDescription>Restoran paneline erişmek için hesabınla giriş yap.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-4">
+        {reset === "done" && (
+          <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm">
+            Parolan yenilendi. Yeni parolanla giriş yapabilirsin.
+          </p>
+        )}
         <LoginForm next={next} />
       </CardContent>
       <CardFooter className="text-sm text-muted-foreground">

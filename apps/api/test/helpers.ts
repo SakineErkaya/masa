@@ -10,6 +10,8 @@ import { PasswordService } from "../src/modules/identity/password.service";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { ImageStorage } from "../src/shared/storage/image-storage";
 import { MemoryImageStorage } from "./memory-image-storage";
+import { Mailer } from "../src/shared/mail/mailer";
+import { MemoryMailer } from "./memory-mailer";
 import { RATE_LIMIT_PREFIX } from "../src/shared/rate-limit/rate-limiter.service";
 import { assertTestDatabase, testRedisUrl } from "./test-database";
 
@@ -17,6 +19,8 @@ export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ImageStorage)
     .useValue(new MemoryImageStorage())
+    .overrideProvider(Mailer)
+    .useValue(new MemoryMailer())
     .compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>());
   await app.init();

@@ -170,3 +170,19 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Gerçek IP imzalı başlıkla gelir.** Tarayıcı API'ye Vercel üzerinden gider; Vercel ve Railway'in `X-Forwarded-For` davranışı belgelerde net değil, API büyük ihtimalle Vercel'in IP'sini görür (o zaman herkes tek kişi sayılırdı). Web'in `proxy.ts`'i her `/api` isteğine istemcinin IP'sini (`x-masa-client-ip`) ve iki sunucunun bildiği `PROXY_SECRET`'ı ekler; API IP'ye yalnızca anahtar doğruysa (sabit süreli karşılaştırma) güvenir. Doğrudan Railway'e gelen istek anahtarsızdır ve bağlantının kendi adresiyle sayılır. Aynı başlıkları web sunucusunun kendi çağrıları da gönderir (sunucuda çizilen misafir menüsü, `serverApiFetch`, `/api/auth/renew`); yoksa bütün misafirler web sunucusunun tek IP'si sayılır ve bir restoranın kalabalığı herkesi engellerdi. Proxy, tarayıcının aynı adla gönderdiği başlıkları önce siler. Elenen: platform başlığına güvenmek (sahtelenebilir ya da herkesi tek IP yapar) ve hiç IP sınırı koymamak (kayıt ve oturum açma korumasız kalırdı).
 
 **Redis yoksa istek geçer** (uyarı kaydıyla). Sağlık kontrolü kararıyla aynı: Redis düşünce sipariş akışı durmamalı. Sınır aşılınca 429, `Retry-After` başlığı ve Türkçe mesaj döner.
+
+**Formlar 429'da API'nin mesajını gösterir** ("… sonra tekrar deneyin"); önce genel "Bir şeyler ters gitti" çıkıyordu.
+
+## Parola sıfırlama
+
+**Hesap var mı belli edilmez.** `POST /auth/password/forgot` her zaman 204 döner; e-posta yanıttan sonra arka planda gönderilir, böylece ne yanıt ne süresi bir yabancıya hangi e-postaların kayıtlı olduğunu söyler. Sayfa da aynı metni gösterir ("… adresine bağlı bir hesap varsa"). Elenen: "Bu e-postayla hesap yok" demek (daha yardımcı ama kayıtlı e-postaları listelemeye yarar).
+
+**Anahtar tek kullanımlık, 30 dakikalık ve özeti saklanır.** 32 rastgele bayt; veritabanında yalnızca SHA-256 özeti durur (sızıntı çalışan bağlantı vermez). Yeni istek eski bağlantıları geçersiz kılar. Kullanım, kontrolle aynı `UPDATE ... WHERE usedAt IS NULL AND expiresAt > now()` ile işaretlenir; iki sekme aynı bağlantıyı aynı anda gönderse yalnızca biri geçer. Parola değişince kullanıcının bütün yenileme anahtarları iptal edilir (her cihazdan çıkış). Elenen: imzalı JWT bağlantısı (tabloya gerek yok ama tek kullanımlık yapılamaz ve geri alınamaz).
+
+**Bağlantı `#` ile:** `/reset-password#<anahtar>`. Tarayıcı `#`'dan sonrasını sunucuya göndermez; anahtar Vercel/Railway kayıtlarına ve `Referer`'a düşmez. Sayfa anahtarı okuyunca adres çubuğundan siler. Elenen: `?token=` (en yaygın yol, ama sunucu kayıtlarında kalır).
+
+**`PasswordResetToken` restorana bağlı değil** (kullanıcı gibi küresel; kural istisnası). RLS politikası yerine `masa_app` rolünün tabloya erişimi tamamen kaldırıldı (`REVOKE ALL`); yalnızca `masa_system` kullanır, RLS testinde denetlenir.
+
+**E-posta port/adapter ile, paket eklemeden.** `Mailer` portu; yerelde Mailpit (docker compose, `http://localhost:8025`, HTTP API'si), canlıda Resend (HTTP API, `Idempotency-Key` ile tekrar denenen gönderim bir kez ulaşır), testte bellek. İkisi de düz `fetch`. Canlıda `MAIL_DRIVER=resend` ve `https` ile başlayan `WEB_URL` zorunlu; yoksa API açılmaz (yerel adrese giden bağlantılar gönderilmesin). Elenen: SMTP + `nodemailer` (yeni bağımlılık; Resend'in HTTP API'si daha basit) ve Resend SDK'sı.
+
+**Sınırlar:** istek IP başına saatte 10, e-posta başına saatte 3 (birinin kutusunu doldurmayı önler); sıfırlama IP başına saatte 20. Sıfırlamadan sonra kullanıcı otomatik giriş yapmaz, giriş sayfasına "Parolan yenilendi" notuyla gider. Arayüz dili "şifre" değil "parola" (giriş formuyla aynı).

@@ -53,9 +53,26 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships   Membership[]
-  refreshTokens RefreshToken[]
-  openedChecks  Check[]
+  memberships         Membership[]
+  refreshTokens       RefreshToken[]
+  openedChecks        Check[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+// "Şifremi unuttum" links. Global like User (one password for all restaurants), so no
+// restaurantId and no RLS: only reached before anyone is signed in (SystemPrismaService).
+// Stored as SHA-256 hashes; single use; a new request voids the older ones.
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Membership {

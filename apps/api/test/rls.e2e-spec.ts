@@ -189,6 +189,11 @@ describe("row-level security", () => {
     }
   });
 
+  // Global like User, so no policy: the app role simply has no access; only the system role uses it
+  it("keeps password reset tokens away from the app role", async () => {
+    await expect(prisma.$queryRaw`SELECT 1 FROM "PasswordResetToken"`).rejects.toThrow(/permission denied/);
+  });
+
   it("isolates the event tables", async () => {
     const system = app.get(SystemPrismaService);
     for (const { id: restaurantId } of [a, b]) {

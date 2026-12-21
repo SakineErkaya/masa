@@ -8,7 +8,7 @@ export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 // High-entropy random token: a fast hash is enough and allows lookup by hash
-function sha256(token: string): string {
+export function sha256(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 

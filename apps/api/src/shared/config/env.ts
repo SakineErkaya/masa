@@ -27,6 +27,13 @@ export const envSchema = z
     // Shared with the web app: its /api proxy sends the visitor's IP with this, and only then is
     // that IP believed (rate limits). Unset locally: requests are counted by their own address.
     PROXY_SECRET: z.string().min(32, "PROXY_SECRET must be at least 32 characters (openssl rand -base64 48)").optional(),
+    // Password reset links point here
+    WEB_URL: z.url().default("http://localhost:3000"),
+    // E-mail: Mailpit (docker compose, development) or Resend
+    MAIL_DRIVER: z.enum(["mailpit", "resend"]).default("mailpit"),
+    MAIL_FROM: z.string().min(3).default("Masa <no-reply@masa.local>"),
+    MAILPIT_URL: z.url().default("http://localhost:8025"),
+    RESEND_API_KEY: z.string().min(1).optional(),
     // Where uploaded images go: the local disk (development) or Cloudflare R2
     STORAGE_DRIVER: z.enum(["disk", "r2"]).default("disk"),
     R2_ACCOUNT_ID: z.string().min(1).optional(),
@@ -40,6 +47,17 @@ export const envSchema = z
     if (env.NODE_ENV === "production" && !env.PROXY_SECRET) {
       // Without it every visitor would look like the web server: one rate limit for everybody
       ctx.addIssue({ code: "custom", path: ["PROXY_SECRET"], message: "Required in production" });
+    }
+    if (env.MAIL_DRIVER === "resend" && !env.RESEND_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["RESEND_API_KEY"], message: "Required when MAIL_DRIVER is resend" });
+    }
+    if (env.NODE_ENV === "production" && env.MAIL_DRIVER !== "resend") {
+      // Mailpit only catches mail: in production nobody would ever get a reset link
+      ctx.addIssue({ code: "custom", path: ["MAIL_DRIVER"], message: "Must be resend in production" });
+    }
+    if (env.NODE_ENV === "production" && !env.WEB_URL.startsWith("https://")) {
+      // The default (localhost) would mail links that open nowhere
+      ctx.addIssue({ code: "custom", path: ["WEB_URL"], message: "Must be the https address of the web app in production" });
     }
     if (env.STORAGE_DRIVER === "r2") {
       for (const key of R2_KEYS) {
