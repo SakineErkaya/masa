@@ -17,6 +17,15 @@
 
 @theme inline {
   /* Kitchen stations (always shown with a text label too, never color alone) */
+  /* Cash desk: one meaning each */
+  --color-paid: var(--paid);
+  --color-paid-tint: var(--paid-tint);
+  --color-attention: var(--attention);
+  --color-attention-tint: var(--attention-tint);
+  --color-pay-card: var(--pay-card);
+  --color-pay-card-tint: var(--pay-card-tint);
+  --color-pay-cash: var(--pay-cash);
+  --color-pay-cash-tint: var(--pay-cash-tint);
   --color-station-hot: var(--station-hot);
   --color-station-cold: var(--station-cold);
   --color-station-bar: var(--station-bar);
@@ -79,6 +88,28 @@
   --animate-wipe: wipe 900ms ease-out both;
   /* A new kitchen ticket: its header lights up once, then settles */
   --animate-arrive: arrive 1.2s ease-out;
+  /* Cash desk: a line that arrived while the bill was open, a notice, the paid mark */
+  --animate-line-arrive: line-arrive 1.4s ease-out;
+  --animate-drop: drop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  @keyframes line-arrive {
+    from {
+      background-color: var(--attention-tint);
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
 
   @keyframes arrive {
     from {
@@ -125,6 +156,15 @@
   --ticket-soon-foreground: oklch(0.213 0.037 337.9);
   --ticket-late: oklch(0.615 0.19 27.5);
   --ticket-late-foreground: oklch(1 0 0);
+  /* Cash desk (docs/prototypes/kasa): paid, needs attention (bill changed), card, cash */
+  --paid: oklch(0.522 0.113 144.3);
+  --paid-tint: oklch(0.946 0.022 139);
+  --attention: oklch(0.575 0.155 38.3);
+  --attention-tint: oklch(0.944 0.024 47.1);
+  --pay-card: oklch(0.498 0.081 234.3);
+  --pay-card-tint: oklch(0.939 0.015 229);
+  --pay-cash: oklch(0.523 0.107 72.2);
+  --pay-cash-tint: oklch(0.946 0.031 84.6);
   --station-hot: oklch(0.553 0.173 35.6);
   --station-cold: oklch(0.54 0.09 221.9);
   --station-bar: oklch(0.571 0.122 72.4);
@@ -163,6 +203,14 @@
 }
 
 .dark {
+  --paid: oklch(0.785 0.116 144);
+  --paid-tint: oklch(0.3 0.045 144);
+  --attention: oklch(0.753 0.155 41.6);
+  --attention-tint: oklch(0.31 0.06 40);
+  --pay-card: oklch(0.775 0.092 228);
+  --pay-card-tint: oklch(0.3 0.04 230);
+  --pay-cash: oklch(0.8 0.146 78.7);
+  --pay-cash-tint: oklch(0.31 0.05 78);
   --station-hot: oklch(0.753 0.155 41.6);
   --station-cold: oklch(0.775 0.092 218.4);
   --station-bar: oklch(0.8 0.146 78.7);

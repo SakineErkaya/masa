@@ -18,8 +18,6 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] İptal nedeni, iptal eden kişi ve hazırlamaya başlama saati saklanmıyor (hazır ve servis saatleri `readyAt`/`servedAt` ile saklanıyor); raporlar için gerekecek.
 - [ ] Yeni sipariş yalnızca "Siparişler" sayfasında ve sekme başlığında görünüyor; sesli uyarı ve diğer panel sayfalarında sayı yok.
 - [ ] "Servis edildi" geri alınamıyor (Hazır'dan geri dönüş var).
-- [ ] Masaya göre toplam hesap panelde yok, siparişler ayrı satırlarda (`billing` ile).
-- [ ] Adisyon kapatma ödemeyi kontrol etmiyor (`billing` ile).
 - [ ] Adisyon kapatılmazsa masadan kalkan misafirin telefonu sipariş vermeye devam edebilir. Uzun süre açık kalan adisyon için uyarı düşünülecek.
 - [ ] Misafir yalnızca kendi telefonunun siparişlerini görüyor; masanın tamamı ve toplam hesap sonra.
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
@@ -76,7 +74,6 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] E-posta düz HTML (logo, tasarım yok).
 
 ## Kasa
-- [ ] Kasa ekranı (web) henüz yok: API hazır, ama panelden ödeme alınamıyor. Bu arada "Siparişler" panelinde masa kapatmak "Hesabın tamamı ödenmeden masa kapatılamaz" hatası verir (beklenen; kasa ekranıyla çözülür).
 - [ ] Ödenmiş bir ürün sonradan iptal edilirse hesapta fazla ödeme olur (kalan eksi) ve masa kapanmaz; kasada o ödeme geri alınıp yeniden alınmalı. İptal eden kişiye bunu iptal anında söylemek için `ordering`'in ödeme bilgisine ihtiyacı var (billing'den bir port ya da olay); şimdilik yok.
 - [ ] Masa kapandıktan sonra aynı `Idempotency-Key` ile gelen ödeme tekrarı ilk cevabı değil 404 alır (kilit açık adisyon arar). Nadir; gerekirse anahtara göre kapalı adisyondan cevap verilebilir.
 - [ ] Ödemeyi kimin aldığı/geri aldığı kaydediliyor (`takenById`, `voidedById`) ama hesapta isim gösterilmiyor (kullanıcılar `identity`'de).
@@ -84,3 +81,8 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Paylaşılan porsiyon yalnızca eşit parçalara bölünüyor (½, ⅓, ¼); farklı oranlar yok.
 - [ ] İndirim, ürün iptali ve iade (gerekçeli, müdür onaylı, denetim kaydı), gün sonu raporu ve misafirin telefondan iyzico ile ödemesi kasa çekirdeğinden sonra.
 - [ ] Kart ödemesi yalnızca kayıt; gerçek POS cihazı bağlantısı yok.
+- [ ] Eşit bölme planı (÷ N) ve "Paylaş" bölmeleri yalnızca o ekranda; sayfa yenilenirse ya da başka kasada açılırsa plan kaybolur (ödenen paylar sunucuda kalır, kalan yeniden bölünür).
+- [ ] ÷ seçenekleri 2, 3, 4; masadaki kişi sayısı bilinmiyor. "Hesap istedi" rozeti yok (misafir hesap isteyemiyor). Masanın ne kadar süredir açık olduğu kasada gösterilmiyor.
+- [ ] Aynı satırda farklı paylar karışırsa (bir porsiyonun ½'si, diğerinin ⅓'ü) kareler yaklaşık çizilir; tutarlar sunucudan geldiği için doğru kalır.
+- [ ] Kasa ekranının otomatik tarayıcı testi yok (Playwright); elle denendi (1366, 1024, 390 px).
+- [ ] Fiş yazdırma ve e-Adisyon yok; KDV dökümü yalnızca ekranda.

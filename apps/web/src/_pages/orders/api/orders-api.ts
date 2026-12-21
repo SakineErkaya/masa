@@ -11,5 +11,4 @@ export const ordersApi = {
   setItemStatus: (itemIds: string[], status: ItemStep) =>
     apiFetch("/orders/items/status", z.undefined(), jsonBody({ itemIds, status })),
   openCheck: (tableId: string) => apiFetch("/checks", checkSchema, jsonBody({ tableId })),
-  closeCheck: (id: string) => apiFetch(`/checks/${id}/close`, z.undefined(), post),
 };

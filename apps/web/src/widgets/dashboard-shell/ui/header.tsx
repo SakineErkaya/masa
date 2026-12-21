@@ -6,7 +6,7 @@ import { UserMenu } from "./user-menu";
 export function Header({ session }: { session: Session }) {
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-3 sm:px-5 lg:px-10">
-      <MobileNav />
+      <MobileNav role={session.role} />
       <p className="truncate font-semibold tracking-tight">{session.restaurant.name}</p>
       <div className="ml-auto shrink-0">
         <UserMenu session={session} />
