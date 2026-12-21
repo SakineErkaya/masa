@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { canMove, orderProgress, statesBefore } from "./item-status";
+import { canMove, orderProgress, stampsFor, statesBefore } from "./item-status";
 
 describe("canMove", () => {
-  it("goes forward one step at a time", () => {
+  it("goes forward, and the kitchen may skip FIRED", () => {
     expect(canMove("NEW", "FIRED")).toBe(true);
     expect(canMove("FIRED", "READY")).toBe(true);
+    expect(canMove("NEW", "READY")).toBe(true);
     expect(canMove("READY", "SERVED")).toBe(true);
-    expect(canMove("NEW", "READY")).toBe(false);
-    expect(canMove("READY", "FIRED")).toBe(false);
+    expect(canMove("NEW", "SERVED")).toBe(false);
+  });
+
+  it("goes back only from READY to FIRED", () => {
+    expect(canMove("READY", "FIRED")).toBe(true);
+    expect(canMove("READY", "NEW")).toBe(false);
+    expect(canMove("SERVED", "READY")).toBe(false);
+    expect(canMove("FIRED", "NEW")).toBe(false);
   });
 
   it("voids anything that isn't served yet, and nothing comes back from it", () => {
@@ -18,10 +25,19 @@ describe("canMove", () => {
   });
 });
 
-it("statesBefore lists where an item may come from", () => {
-  expect(statesBefore("READY")).toEqual(["FIRED"]);
+it("statesBefore lists forward moves only", () => {
+  expect(statesBefore("READY")).toEqual(["NEW", "FIRED"]);
+  expect(statesBefore("FIRED")).toEqual(["NEW"]);
   expect(statesBefore("VOID")).toEqual(["NEW", "FIRED", "READY"]);
   expect(statesBefore("NEW")).toEqual([]);
+});
+
+it("stampsFor records when an item got ready or served, and forgets ready on the way back", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+  expect(stampsFor("READY", now)).toEqual({ readyAt: now });
+  expect(stampsFor("FIRED", now)).toEqual({ readyAt: null });
+  expect(stampsFor("SERVED", now)).toEqual({ servedAt: now });
+  expect(stampsFor("VOID", now)).toEqual({});
 });
 
 describe("orderProgress", () => {

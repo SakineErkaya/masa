@@ -136,3 +136,15 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Çıkarma ve notlar ("Soğansız", "Çok acı olmasın") beyaz zeminli ayrı satırlardır ve kısaltılmaz;** seçenekler ("Az pişmiş") sönük ikinci satırdadır. Kaçırılması en pahalı bilgi en çok göze batmalı.
 
 **Yanlış dokunuş geri alınabilir:** satıra dokunmak ürünü bitirir, tekrar dokunmak geri alır; fişi bitirince 6 saniye "Geri al" çıkar, "Son biten" kapanan fişi geri getirir. Mutfakta ıslak elle yanlış dokunuş sık olur, onay penceresi ise işi yavaşlatır.
+
+**Satıra tek dokunuş ürünü Hazır yapar:** Yeni'den doğrudan Hazır'a geçilebilir. Her ürün için önce "Hazırlanıyor" demek mutfağı yavaşlatırdı; fişe "Başla" düğmesi koymak da her fiş için fazladan bir dokunuştu. Misafir ilk ürün hazır olunca "Hazırlanıyor" görür. Paneldeki "Hazırlamaya başla" adımı yerinde kalır.
+
+**Hazır geri alınabilir, Servis edildi alınamaz:** Hazır'dan Hazırlanıyor'a dönülebilir (yanlış dokunuş, "Son biten"). Tabak masaya gittikten sonrası hesabın işidir. Kurallar hedef duruma göre yetki verdiği için Hazırlanıyor yapabilen herkes (garson dahil) geri alabilir. Elenen: birkaç saniyelik geri alma penceresi ("Son biten" çalışmazdı) ve hiç geri almamak.
+
+**Pas'ta fişi bitirmek ürünleri Servis edildi yapar ve Mutfak rolü de bunu yapabilir:** Pas'ı genelde şef ya da bir mutfak çalışanı yönetir. Servis edildi geri alınamadığı için Pas ekranı isteği 6 saniye bekletir; "Geri al"a basılırsa istek hiç gönderilmez. Elenen: Pas'ı yalnızca salon rollerine açmak (mutfak tableti salt okunur kalırdı) ve fişi yalnızca ekrandan kaldırmak (ekranlar birbirini tutmazdı).
+
+**Mutfak ekranının verisi `ordering` modülündedir (`GET /kitchen/tickets`).** Sipariş satırlarının sahibi `ordering`; ayrı bir `kitchen` modülü o tabloları okuyamaz. Mutfağın kendi verisi olunca (bölüm ayarları, süreler) `kitchen` modülü açılır. Panelin `GET /orders` ucu kullanılmadı: onay bekleyen siparişleri ve masa kodlarını taşıyor, mutfağın bunlara ihtiyacı yok.
+
+**Geri dönüş isteğin "nereden" demesini ister (`from: "READY"`).** `from` olmadan yalnızca ileri adımlar geçer. Aksi hâlde eski görüntüdeki bir panelin "Hazırlamaya başla" isteği, mutfağın az önce hazır yaptığı tabağı sessizce geri çekerdi; şimdi 409 alır ve güncel hâli görür. Hazır ve servis saatleri (`readyAt`, `servedAt`) aynı UPDATE ile yazılır, geri dönüşte hazır saati silinir.
+
+**"Tükendi" kendi ucundan değişir (`PUT /menu/items/:id/availability`, Sahip, Yönetici, Mutfak).** Genel `PATCH` ucunu Mutfak'a açıp alan bazında yasak koymak, her yeni alanda yetkiyi unutma riski taşırdı. `PUT` çünkü istek tek bir değeri baştan yazar; iki kez gelse de sonuç aynı.

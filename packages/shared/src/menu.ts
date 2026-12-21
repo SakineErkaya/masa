@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Role } from "./auth.js";
 
 // Must match the enums in apps/api/prisma/schema.prisma
 export const stationSchema = z.enum(["HOT", "COLD", "BAR"]);
@@ -47,6 +48,11 @@ export const createMenuItemSchema = z.object({
   isAvailable: z.boolean().default(true),
   position: z.number().int().min(0).optional(),
 });
+// Sold out or back: the kitchen may do this, but nothing else on the menu
+export const AVAILABILITY_SETTERS = ["OWNER", "MANAGER", "KITCHEN"] as const satisfies Role[];
+export const canSetAvailability = (role: Role) => (AVAILABILITY_SETTERS as readonly Role[]).includes(role);
+export const setAvailabilitySchema = z.object({ isAvailable: z.boolean() });
+
 // PATCH: every field optional, but defaults must not kick in for missing fields
 export const updateMenuItemSchema = z.object({
   categoryId: z.uuid().optional(),
@@ -183,6 +189,7 @@ export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 export type CreateMenuItemInput = z.infer<typeof createMenuItemSchema>;
 export type UpdateMenuItemInput = z.infer<typeof updateMenuItemSchema>;
+export type SetAvailabilityInput = z.infer<typeof setAvailabilitySchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type MenuItem = z.infer<typeof menuItemSchema>;
 export type Menu = z.infer<typeof menuSchema>;

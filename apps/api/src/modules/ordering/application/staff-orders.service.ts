@@ -1,4 +1,10 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import type { Role } from "@repo/shared/auth";
 import {
   canSetItemStatus,
@@ -11,7 +17,7 @@ import {
 import { EventsService } from "../../../shared/events/events.service";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { TablesService } from "../../floor/tables.service";
-import { statesBefore } from "../domain/item-status";
+import { canMove, stampsFor, statesBefore } from "../domain/item-status";
 import { CheckRepository } from "../infrastructure/check-repository";
 import { orderFields, toOrderView } from "../infrastructure/order-view";
 
@@ -88,18 +94,20 @@ export class StaffOrdersService {
 
   // All or nothing. The condition is part of the UPDATE itself, so when two people tap the same
   // button only one of them moves the items; the other one hears about it instead of skipping a step.
-  async setItemStatus(restaurantId: string, role: Role, { itemIds, status }: SetItemStatusInput): Promise<void> {
+  // With `from`, only items in that state move: the only way back (READY to FIRED) needs it.
+  async setItemStatus(restaurantId: string, role: Role, { itemIds, status, from }: SetItemStatusInput): Promise<void> {
     if (!canSetItemStatus(role, status)) throw new ForbiddenException();
+    if (from && !canMove(from, status)) throw new BadRequestException("Bu ürün bu duruma geçemez.");
     await this.events.transaction(restaurantId, async (tx, record) => {
       const { count } = await tx.orderItem.updateMany({
         where: {
           id: { in: itemIds },
           restaurantId,
-          status: { in: statesBefore(status) },
+          status: { in: from ? [from] : statesBefore(status) },
           // Nothing is cooked for an order nobody approved, and a closed bill doesn't change
           order: { check: { status: "OPEN" } },
         },
-        data: { status },
+        data: { status, ...stampsFor(status, new Date()) },
       });
       if (count !== itemIds.length) {
         throw new ConflictException("Sipariş bu arada değişti. Güncel hâline bakıp tekrar deneyin.");

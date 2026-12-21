@@ -66,6 +66,14 @@ export class MenuItemsService {
     });
   }
 
+  // Sold out or back, nothing else: what the kitchen may change. One query, so no transaction.
+  async setAvailability(restaurantId: string, id: string, isAvailable: boolean) {
+    const { count } = await this.prisma
+      .forTenant(restaurantId)
+      .menuItem.updateMany({ where: { id, restaurantId, archivedAt: null }, data: { isAvailable } });
+    if (count === 0) throw new NotFoundException();
+  }
+
   // Archived items leave the menu but stay in the database for past orders and reports
   async archive(restaurantId: string, id: string) {
     await this.prisma.tenantTransaction(restaurantId, async (tx) => {

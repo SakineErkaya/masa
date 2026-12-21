@@ -98,7 +98,8 @@ const STEP_ROLES: Record<ItemStep, readonly Role[]> = {
   // Waiters too: drinks often never pass through the kitchen
   FIRED: ["OWNER", "MANAGER", "WAITER", "KITCHEN"],
   READY: ["OWNER", "MANAGER", "WAITER", "KITCHEN"],
-  SERVED: ["OWNER", "MANAGER", "WAITER", "CASHIER"],
+  // Kitchen too: whoever runs the pass hands plates over
+  SERVED: ["OWNER", "MANAGER", "WAITER", "CASHIER", "KITCHEN"],
   // Takes money off the bill
   VOID: ["OWNER", "MANAGER"],
 };
@@ -114,6 +115,8 @@ export const setItemStatusSchema = z.object({
     .max(MAX_ORDER_LINES)
     .transform((ids) => [...new Set(ids)]),
   status: itemStatusSchema.exclude(["NEW"]),
+  // The state the screen saw. Needed to go back (READY to FIRED); otherwise only forward moves count.
+  from: itemStatusSchema.optional(),
 });
 
 export const openCheckSchema = z.object({ tableId: z.uuid() });
@@ -137,6 +140,34 @@ export const staffOrdersSchema = z.object({
   orders: z.array(staffOrderSchema),
 });
 
+// --- Kitchen ---
+
+// One accepted order on the kitchen screen. No prices: the kitchen cooks, it doesn't bill.
+export const kitchenItemSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  quantity: z.number().int(),
+  choices: z.array(z.string()),
+  station: stationSchema,
+  status: itemStatusSchema,
+  readyAt: z.iso.datetime().nullable(),
+  servedAt: z.iso.datetime().nullable(),
+});
+export const kitchenTicketSchema = z.object({
+  orderId: z.uuid(),
+  tableId: z.uuid(),
+  tableName: z.string(),
+  // The kitchen's clock starts when the order is approved, not when the guest sent it
+  acceptedAt: z.iso.datetime(),
+  items: z.array(kitchenItemSchema),
+});
+// Every accepted order of the open tables, finished ones too: the screen picks what is still
+// open and what was finished last ("Son biten").
+export const kitchenTicketsSchema = z.object({
+  now: z.iso.datetime(),
+  tickets: z.array(kitchenTicketSchema),
+});
+
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type JoinTableInput = z.infer<typeof joinTableSchema>;
 export type SetItemStatusInput = z.infer<typeof setItemStatusSchema>;
@@ -148,3 +179,6 @@ export type OrderRefusal = z.infer<typeof orderRefusalSchema>;
 export type Check = z.infer<typeof checkSchema>;
 export type StaffOrder = z.infer<typeof staffOrderSchema>;
 export type StaffOrders = z.infer<typeof staffOrdersSchema>;
+export type KitchenItem = z.infer<typeof kitchenItemSchema>;
+export type KitchenTicket = z.infer<typeof kitchenTicketSchema>;
+export type KitchenTickets = z.infer<typeof kitchenTicketsSchema>;

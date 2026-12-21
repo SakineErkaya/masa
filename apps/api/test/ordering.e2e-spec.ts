@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
-import type { GuestTableState, StaffOrders } from "@repo/shared/ordering";
+import type { GuestTableState, KitchenTickets, StaffOrders } from "@repo/shared/ordering";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { StoredEvent } from "../src/shared/events/append-events";
@@ -68,8 +68,10 @@ describe("ordering", () => {
     await staffPost(`orders/${(sent.body as GuestTableState).orders[0]?.id}/accept`).expect(204);
     return phone;
   }
-  const setStatus = (status: string, itemIds: (string | undefined)[], as = staff) =>
-    staffPost("orders/items/status", { status, itemIds }, as);
+  const setStatus = (status: string, itemIds: (string | undefined)[], as = staff, from?: string) =>
+    staffPost("orders/items/status", { status, itemIds, from }, as);
+  const kitchenList = async (as = staff) =>
+    (await http().get("/api/kitchen/tickets").set("Cookie", as).expect(200)).body as KitchenTickets;
   const itemIdsNow = async () => (await staffList()).orders.flatMap((order) => order.items.map((item) => item.id));
   async function serveEverything() {
     const ids = await itemIdsNow();
@@ -307,7 +309,7 @@ describe("ordering", () => {
       const phone = await admittedPhone();
       const ids = await itemIdsNow();
       const stateNow = async () => (await phone.state()).orders[0]?.state;
-      await setStatus("READY", ids).expect(409); // skipping a step
+      await setStatus("SERVED", ids).expect(409); // not ready yet
       for (const [status, state] of [
         ["FIRED", "PREPARING"],
         ["READY", "READY"],
@@ -346,13 +348,35 @@ describe("ordering", () => {
       const phone = await admittedPhone();
       const ids = await itemIdsNow();
       await setStatus("VOID", ids, await memberCookie("WAITER")).expect(403);
-      await setStatus("SERVED", ids, await memberCookie("KITCHEN")).expect(403);
+      await setStatus("FIRED", ids, await memberCookie("CASHIER")).expect(403);
       await setStatus("VOID", ids).expect(204);
       expect((await phone.state()).orders[0]).toMatchObject({
         state: "CANCELLED",
         totalKurus: 0,
         items: [{ isCancelled: true }],
       });
+    });
+
+    it("lets the kitchen make a plate ready in one tap, take it back and hand it over", async () => {
+      await admittedPhone();
+      const ids = await itemIdsNow();
+      const kitchen = await memberCookie("KITCHEN");
+      const item = async () => (await kitchenList(kitchen)).tickets[0]?.items[0];
+
+      await setStatus("READY", ids, kitchen).expect(204);
+      expect((await item())?.readyAt).toEqual(expect.any(String));
+
+      // A stale screen asking for FIRED can't pull a ready plate back; only a named "from" can
+      await setStatus("FIRED", ids, kitchen).expect(409);
+      await setStatus("FIRED", ids, kitchen, "READY").expect(204);
+      expect(await item()).toMatchObject({ status: "FIRED", readyAt: null });
+
+      await setStatus("READY", ids, kitchen).expect(204);
+      await setStatus("SERVED", ids, kitchen).expect(204);
+      expect((await item())?.servedAt).toEqual(expect.any(String));
+      // No way back from the table, and "from" has to match the item
+      await setStatus("READY", ids, kitchen, "SERVED").expect(400);
+      await setStatus("VOID", ids, staff, "READY").expect(409);
     });
 
     it("keeps a table open until everything is served or cancelled", async () => {
@@ -447,6 +471,49 @@ describe("ordering", () => {
         stop();
       }
       expect(heard).toEqual([{ restaurantId, seq: 1, type: "ORDER_PLACED", tableId, payload: expect.any(Object) }]);
+    });
+  });
+
+  describe("kitchen screen", () => {
+    it("shows approved orders of open tables, oldest first, without prices", async () => {
+      const first = await admittedPhone();
+      await first.order(2).expect(200);
+      await (await newPhone()).order().expect(200); // waiting for approval: not the kitchen's yet
+
+      const { now, tickets } = await kitchenList(await memberCookie("KITCHEN"));
+      expect(now).toEqual(expect.any(String));
+      expect(tickets).toHaveLength(2);
+      expect(tickets[0]).toEqual({
+        orderId: expect.any(String),
+        tableId,
+        tableName: "Masa 7",
+        acceptedAt: expect.any(String),
+        items: [
+          {
+            id: expect.any(String),
+            name: "Mercimek",
+            quantity: 1,
+            choices: [],
+            station: "HOT",
+            status: "NEW",
+            readyAt: null,
+            servedAt: null,
+          },
+        ],
+      });
+      expect(tickets[1]?.items[0]?.quantity).toBe(2);
+    });
+
+    it("forgets a table once it is closed, and shows nothing to another restaurant", async () => {
+      await admittedPhone();
+      const stranger = await loginCookie(app, (await seedOwner(app, "other@example.com")).email);
+      expect((await kitchenList(stranger)).tickets).toEqual([]);
+
+      await serveEverything();
+      expect((await kitchenList()).tickets).toHaveLength(1); // served plates stay for "Son biten"
+      await staffPost(`checks/${(await staffList()).checks[0]?.id}/close`).expect(204);
+      expect((await kitchenList()).tickets).toEqual([]);
+      await http().get("/api/kitchen/tickets").expect(401);
     });
   });
 
