@@ -186,3 +186,15 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **E-posta port/adapter ile, paket eklemeden.** `Mailer` portu; yerelde Mailpit (docker compose, `http://localhost:8025`, HTTP API'si), canlıda Resend (HTTP API, `Idempotency-Key` ile tekrar denenen gönderim bir kez ulaşır), testte bellek. İkisi de düz `fetch`. Canlıda `MAIL_DRIVER=resend` ve `https` ile başlayan `WEB_URL` zorunlu; yoksa API açılmaz (yerel adrese giden bağlantılar gönderilmesin). Elenen: SMTP + `nodemailer` (yeni bağımlılık; Resend'in HTTP API'si daha basit) ve Resend SDK'sı.
 
 **Sınırlar:** istek IP başına saatte 10, e-posta başına saatte 3 (birinin kutusunu doldurmayı önler); sıfırlama IP başına saatte 20. Sıfırlamadan sonra kullanıcı otomatik giriş yapmaz, giriş sayfasına "Parolan yenilendi" notuyla gider. Arayüz dili "şifre" değil "parola" (giriş formuyla aynı).
+
+## Kasa
+
+**Tasarım: tek hesap, ödemeler sırayla** (prototip `docs/prototypes/kasa`). Üç yön denendi: Sıra (tek liste, ödeyenin ürünleri seçilir), Kişiler (kişi sütunlarına sürükle-bırak), Fiş (adisyon + tuş takımı). Sıra seçildi: Türkiye'de kasada en sık iki durumu ("ben şunları ödüyorum" ve "kalanı üçe bölelim") tek ekranda çözüyor ve tablete sığıyor. Elenen: Kişiler (görsel ama 6 kişide sütunlar ekrana sığmıyor, sürüklemek kalabalık kasada yavaş ve hataya açık) ve yalnız Fiş (en hızlısı ama paylaşılan tabağı bölemiyor). Fiş'in tuş takımı ("Tutar yaz"), nakitte alınan para ve para üstü, KDV dökümü Sıra'ya eklendi.
+
+**Seçim artı/eksi ile değil, doğrudan dokunarak.** Satıra dokunmak satırın kalanını seçer; çok porsiyonlu satırda her porsiyon bir kare. Paylaşılan tabak "Paylaş" ile 2–4 parçaya bölünür ve parçalar satırda kalır (sıradaki kişi diğer yarıyı görür). İlk sürümdeki "dokundukça bir porsiyon ekle, eksiyle azalt" kullanışsız bulundu.
+
+**Kart tek dokunuş + "Geri al".** Ödeme onayı istemek yerine birkaç saniyelik geri alma (mutfak ekranındaki gibi); bitiş ekranında "Son ödemeyi geri al" da var.
+
+**Renkler tek anlam taşır:** patlıcan seçili, yeşil ödendi, turuncu dikkat (hesap istedi, yeni sipariş, hesap değişti), mavi kart, altın sarısı nakit. Tonlar panelin grafik renklerinden. Tek tonlu ilk sürüm "görünür değil" bulundu.
+
+**Hesap değişirse** (kasiyer bakarken masa sipariş verirse) yeni satırlar turuncuyla vurgulanır, eski ve yeni kalan gösterilir, seçim korunur, eşit paylar yeniden bölünür. API tarafında bunun karşılığı adisyon sürümüdür (iyimser kilit): eski sürüme yapılan ödeme 409 alır.

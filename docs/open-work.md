@@ -74,3 +74,9 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] E-posta arka planda bir kez denenir; Resend o an hata verirse e-posta gitmez (kayda yazılır), kullanıcı yeniden ister. Kuyruk (BullMQ) gelince oraya taşınabilir.
 - [ ] Kullanılmış ve süresi dolmuş anahtar satırları silinmiyor; zamanlanmış temizlik yok.
 - [ ] E-posta düz HTML (logo, tasarım yok).
+
+## Kasa
+- [ ] Ürüne göre ve tutar olarak ödemeler aynı hesapta karışırsa (önce ÷ 3 ile bir pay, sonra "bu burger benim") seçilen ürünlerin tutarı kalanı aşabilir; prototip kalanla sınırlıyor ve o ödemeyi ürüne bağlamıyor. API'de kural netleştirilecek.
+- [ ] Paylaşılan porsiyon yalnızca eşit parçalara bölünüyor (½, ⅓, ¼); farklı oranlar yok.
+- [ ] İndirim, ürün iptali ve iade (gerekçeli, müdür onaylı, denetim kaydı), gün sonu raporu ve misafirin telefondan iyzico ile ödemesi kasa çekirdeğinden sonra.
+- [ ] Kart ödemesi yalnızca kayıt; gerçek POS cihazı bağlantısı yok.

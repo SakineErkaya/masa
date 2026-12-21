@@ -1,0 +1,135 @@
+h1 { font-size: 26px; font-weight: 700; line-height: 1.15; display: flex; align-items: center; gap: 10px; }
+h3 { font-size: 14px; font-weight: 700; color: var(--muted-ink); }
+
+.badge-alert, .badge-paid { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.badge-alert { color: var(--alert); background: var(--alert-tint); }
+.badge-paid { color: var(--paid); background: var(--paid-tint); }
+.chip { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; font-size: 15px; background: var(--bg); }
+.chip:hover { background: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.link { font-size: 13px; color: var(--muted-ink); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+
+.k { display: grid; grid-template-columns: 1fr 380px; height: 100%; }
+
+/* ---------- The bill ---------- */
+.k-bill { overflow: auto; padding: 22px 28px 40px; }
+.k-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 14px 24px; padding-bottom: 14px; }
+.k-sums { display: flex; gap: 28px; }
+.k-sums div { display: grid; justify-items: end; }
+.k-sums dt { font-size: 13px; color: var(--muted-ink); font-weight: 600; }
+.k-sums dd { font-weight: 700; font-size: 18px; }
+.k-sums .is-paid dd { color: var(--paid); }
+.k-sums .is-left dd { font-size: 28px; line-height: 1.05; }
+.k-progress { grid-column: 1 / -1; height: 6px; background: var(--muted); border-radius: 6px; overflow: hidden; }
+.k-progress i { display: block; height: 100%; background: var(--paid); border-radius: 6px; transition: width 500ms cubic-bezier(.2,.8,.2,1); }
+
+.k-lines { list-style: none; border-top: 1px solid var(--line); }
+.k-line { display: grid; grid-template-columns: 1fr 186px 72px 120px; align-items: center; border-bottom: 1px solid var(--line); transition: background 150ms; }
+.k-main { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 12px 10px; min-height: 60px; height: 100%; }
+.k-price { text-align: right; padding: 0 12px 0 0; height: 100%; }
+.k-line:has(.k-main:hover:not(:disabled)), .k-line:has(.k-price:hover:not(:disabled)) { background: var(--muted); }
+.k-line.is-picked:has(.k-main:hover) { background: var(--tint); }
+.k-qty { color: var(--muted-ink); font-weight: 700; }
+.k-name { font-weight: 600; font-size: 17px; }
+.k-name .mods { display: block; font-weight: 500; }
+.k-line.is-picked { background: var(--tint); }
+.k-line.is-picked { box-shadow: inset 4px 0 0 var(--primary); }
+.k-line.is-paid .k-name, .k-line.is-paid .k-qty, .k-line.is-paid .money { color: var(--muted-ink); }
+.k-line.is-paid .k-name { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* One square per portion: empty = open, aubergine = in this payment, green = paid */
+.k-squares { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 0; }
+.sq {
+  width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid #cdbfc9; background: var(--bg);
+  display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted-ink); text-align: center;
+  transition: background 150ms, border-color 150ms, transform 120ms;
+}
+.sq:hover:not(:disabled) { border-color: var(--primary); }
+.sq:active:not(:disabled) { transform: scale(.92); }
+.sq.is-part { width: 30px; border-style: dashed; }
+.sq.is-picked { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); border-style: solid; }
+.sq.is-paid { background: var(--paid); border-color: var(--paid); color: #fff; border-style: solid; }
+.k-share { font-size: 13px; font-weight: 700; color: var(--muted-ink); padding: 6px 8px; border-radius: 8px; opacity: 0; transition: opacity 150ms; }
+/* Shown where it is useful: on the picked line (touch) and under the pointer */
+.k-line.is-picked .k-share, .k-line:hover .k-share, .k-share:focus-visible, .k-share[aria-expanded="true"] { opacity: 1; }
+.k-share:hover, .k-share[aria-expanded="true"] { color: var(--primary); background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+.k-sharing { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px 56px; }
+.k-sharing span { font-weight: 600; margin-right: 4px; }
+
+.k-payments { margin-top: 26px; display: grid; gap: 2px; }
+.k-payments h3 { margin-bottom: 6px; }
+.k-payment { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.method { justify-self: start; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.method.cash { color: var(--cash); background: var(--cash-tint); }
+.method.card { color: var(--card); background: var(--card-tint); }
+.k-vat { margin-top: 16px; }
+
+/* ---------- This payment ---------- */
+.k-panel { border-left: 1px solid var(--line); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.k-display { display: grid; justify-items: end; gap: 2px; padding: 14px 16px; border-radius: 12px; background: var(--muted); }
+.k-amount { font-size: 38px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.k-display.is-cash { background: var(--cash-tint); }
+.k-display.is-cash > .small { color: var(--cash); font-weight: 700; }
+.k-change { font-size: 20px; font-weight: 800; color: var(--paid); }
+.k-change.is-short { color: var(--danger); }
+.k-picked { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); }
+.k-picked .row { display: flex; justify-content: space-between; gap: 12px; }
+.k-ways { display: flex; flex-wrap: wrap; gap: 6px; }
+.k-shares { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.k-shares li { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+.k-shares li.is-done { color: var(--paid); background: var(--paid-tint); border-color: transparent; }
+.k-shares li.is-next { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.k-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.k-keys button { min-height: 50px; border-radius: 10px; background: var(--muted); font-size: 22px; font-weight: 700; text-align: center; }
+.k-keys button:active { background: var(--tint); }
+.k-actions { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.k-actions .secondary-btn { min-height: 60px; justify-content: center; }
+.pay-btn { min-height: 60px; border-radius: 12px; color: #fff; font-size: 20px; font-weight: 800; text-align: center; transition: filter 150ms, transform 120ms; }
+.pay-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.pay-btn:active:not(:disabled) { transform: scale(.98); }
+.pay-btn:disabled { opacity: .35; cursor: default; }
+.pay-btn.cash { background: var(--cash); }
+.pay-btn.card { background: var(--card); }
+.pay-btn.paid { background: var(--paid); padding: 0 28px; }
+
+/* "Kart · 385,00 ₺ alındı — Geri al" */
+.k-toast {
+  /* Above the pay buttons: where the cashier's eyes are after tapping */
+  position: absolute; right: 20px; bottom: 96px; z-index: 25; display: flex; gap: 16px; align-items: center; justify-content: space-between; width: 340px;
+  padding: 12px 16px; border-radius: 12px; color: #fff; box-shadow: 0 10px 30px #33153033;
+}
+.k-toast.card { background: var(--card); }
+.k-toast.cash { background: var(--cash); }
+.k-toast button { white-space: nowrap; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .k-toast { animation: drop 260ms cubic-bezier(.2,.8,.2,1); }
+  .done-mark { animation: pop 420ms cubic-bezier(.2,1.4,.4,1); }
+}
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+
+.done-mark { width: 64px; height: 64px; border-radius: 999px; background: var(--paid); color: #fff; display: grid; place-items: center; font-size: 32px; font-weight: 800; }
+.done-actions { display: flex; gap: 10px; margin-top: 12px; }
+
+/* Tablet (about 1024 px) */
+@media (max-width: 1200px) {
+  .app { grid-template-columns: 184px 1fr; }
+  .table-row .meta { white-space: nowrap; }
+  .table-row .asks { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-top: 2px; }
+  .k { grid-template-columns: 1fr 300px; }
+  .k-bill { padding: 18px 16px 40px; }
+  .k-head { grid-template-columns: 1fr; }
+  .k-sums { gap: 16px; justify-content: flex-start; }
+  .k-sums div { justify-items: start; }
+  .k-sums .is-left dd { font-size: 24px; }
+  .k-line { grid-template-columns: 1fr 124px 58px 92px; }
+  .k-main { grid-template-columns: 26px 1fr auto; gap: 8px; padding: 10px 6px; }
+  .k-name { font-size: 16px; }
+  .k-squares { gap: 4px; }
+  .sq { width: 26px; height: 26px; border-radius: 7px; }
+  .sq.is-part { width: 26px; }
+  .k-share { padding: 6px 4px; }
+  .k-price { padding-right: 6px; }
+  .k-panel { padding: 14px; }
+  .k-amount { font-size: 32px; }
+  .k-toast { right: 14px; width: 272px; }
+}
