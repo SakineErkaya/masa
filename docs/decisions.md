@@ -214,3 +214,21 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Yetki: OWNER, MANAGER, CASHIER** (`PAYMENT_TAKERS`, masa kapatanlarla aynı). Hesap para gösterdiği için garson ve mutfak göremez. Garsonun ödeme alması garson uygulamasıyla düşünülecek.
 
 **Olaylar ince:** `PAYMENT_RECORDED`, `PAYMENT_VOIDED` yalnızca `checkId`/`paymentId` taşır; ekran güncel hesabı API'den ister.
+
+### Kasa ekranı (web)
+
+**Prototipten taşındı, düzen panel kabuğuna uyarlandı.** `/dashboard/billing` (`_pages/billing`), kenar çubuğunda "Kasa", yalnızca `PAYMENT_TAKERS` rollerine görünür (`DashboardNav` artık rolü alır; sayfa ve API zaten reddeder, bağlantıyı göstermemek yalnızca kafa karışıklığını önler). Prototipte kenar çubuğu yoktu: 1366 px'te kenar çubuğu + masa sütunu + ödeme paneli hesaba ~450 px bırakıyordu. Bu yüzden masa sütunu yalnızca 2xl'de (≥1536 px) var, altında masalar hesabın üstünde yatay şerit; porsiyon kareleri xl'nin altında ürün adının altına iner. Ödeme paneli yapışkan: uzun hesapta ödeme düğmeleri görünür kalır.
+
+**Kareler sunucudan yeniden kurulur** (`model/portions.ts`). API satır başına neyin ödendiğini (`paid: {parts, count}`) verir; ekran kareleri ve yarımları bundan çizer, kasiyerin henüz ödenmemiş "Paylaş" bölmeleri yalnızca tarayıcıda tutulur. Ödenen parçalar porsiyonun büyük (bir kuruş fazla) paylarını alır, böylece açık karelerin toplamı satırın kalanına eşit çıkar. Elenen: bölmeleri sunucuda saklamak (ödenmemiş bir niyet için tablo ve olay gerekirdi; kasiyerden kasiyere taşınması gerekmiyor).
+
+**Ödeme taslağı saf fonksiyon** (`model/payment.ts`): seçili kareler → `allocations`; seçim yoksa tamamı, eşit pay ya da yazılan tutar. Seçilenler masanın kalanını aşarsa (önceki tutar ödemeleri satıra bağlı değil) ödeme kalan kadar tutar olarak alınır; API'nin karışık ödeme kuralıyla aynı.
+
+**Masa başına durum, `key={checkId}`.** Seçim, bölmeler, eşit bölme planı, nakit adımı ve "Geri al" `BillDesk` bileşeninde; başka masa seçilince bileşen yeniden kurulur, elle sıfırlama yok. Reddedilen ödemede (sürüm çakışması) seçim korunur, ekrandaki hesap yenisiyle değişir.
+
+**"Hesap değişti" uyarısı**: kendi işlemlerimizin cevabı doğrudan ekrana konur; bu yüzden yenilemede gelen daha yeni sürüm başkasınındır (yeni sipariş, başka kasadan ödeme). Uyarı yeni satırları ve eski/yeni kalanı söyler; yeni satırlar bir kez turuncu yanar.
+
+**Ödeme anahtarı** istemcide masa + gövde başına tutulur; sunucu bir cevap verdiyse (kabul ya da ret) atılır, yalnız ağ hatasında aynı anahtarla tekrar denenir.
+
+**Siparişler panelinde "Kapat" yerine "Kasada aç"** (`/dashboard/billing?check=<id>`): masa kapatmak artık ödeme ister; kapatmayı tek yerde (kasada) tutmak iki farklı kapatma akışından daha anlaşılır. Bağlantı `Link` + `buttonVariants` ile: Base UI `Button`'ı `render` ile bağlantıya çevirince `role="button"` kalıyordu.
+
+**Tarayıcı testinde bulunan hata**: masa seçerken başlayan yenileme eski masanın cevabıyla yeni seçimi eziyordu. Ekrandaki hesap artık state ile aynı anda bir ref'e yazılıyor (`show()`), yenileme cevabı geldiğinde masa değişmişse atılıyor.

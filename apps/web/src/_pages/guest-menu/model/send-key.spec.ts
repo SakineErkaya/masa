@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { randomUUID, sendKeyFor } from "./send-key";
+import { randomUUID } from "@/shared/lib";
+import { sendKeyFor } from "./send-key";
 
 const NOW = 1_000_000;
 const soup = { itemId: "soup", name: "Çorba", modifierIds: [], quantity: 2 };
@@ -29,10 +30,4 @@ describe("sendKeyFor", () => {
       expect(z.uuid().safeParse(sendKeyFor(saved, [soup], NOW, randomUUID).key).success).toBe(true);
     }
   });
-});
-
-it("randomUUID makes valid, different ids", () => {
-  const ids = Array.from({ length: 200 }, randomUUID);
-  expect(ids.every((id) => z.uuidv4().safeParse(id).success)).toBe(true);
-  expect(new Set(ids).size).toBe(200);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Role } from "@repo/shared/auth";
 import { Button } from "@repo/ui/components/button";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import { useState } from "react";
@@ -10,7 +11,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 
 // Desktop navigation. The choice is kept in a cookie (not localStorage), because the server
 // needs it too: the first HTML already has the right width and nothing jumps on load.
-export function Sidebar({ defaultCollapsed }: { defaultCollapsed: boolean }) {
+export function Sidebar({ defaultCollapsed, role }: { defaultCollapsed: boolean; role: Role }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   function toggle() {
@@ -44,7 +45,7 @@ export function Sidebar({ defaultCollapsed }: { defaultCollapsed: boolean }) {
         </Button>
       </div>
 
-      <DashboardNav collapsed={collapsed} />
+      <DashboardNav role={role} collapsed={collapsed} />
     </aside>
   );
 }

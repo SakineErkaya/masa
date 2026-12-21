@@ -1,9 +1,10 @@
 "use client";
 
 import type { Role } from "@repo/shared/auth";
+import { canTakePayments } from "@repo/shared/billing";
 import type { Tables } from "@repo/shared/floor";
 import { formatKurus } from "@repo/shared/money";
-import { canCloseChecks, canDecideOrders, type StaffOrder, type StaffOrders } from "@repo/shared/ordering";
+import { canDecideOrders, type StaffOrder, type StaffOrders } from "@repo/shared/ordering";
 import { Button } from "@repo/ui/components/button";
 import { Sheet } from "@repo/ui/components/sheet";
 import { useEffect, useState } from "react";
@@ -210,11 +211,10 @@ export function OrdersWorkspace({ initial, tables, role }: { initial: StaffOrder
             checks={checks}
             now={now}
             canOpen={canDecideOrders(role)}
-            canClose={canCloseChecks(role)}
+            canBill={canTakePayments(role)}
             pending={pending}
             error={error}
             onOpen={(tableId) => run(() => ordersApi.openCheck(tableId))}
-            onClose={(checkId) => run(() => ordersApi.closeCheck(checkId))}
           />
         )}
       </Sheet>

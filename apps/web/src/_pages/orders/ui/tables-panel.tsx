@@ -1,24 +1,24 @@
 import type { Tables } from "@repo/shared/floor";
 import type { Check } from "@repo/shared/ordering";
-import { Button } from "@repo/ui/components/button";
+import { Button, buttonVariants } from "@repo/ui/components/button";
 import { SheetBody, SheetHeader } from "@repo/ui/components/sheet";
+import Link from "next/link";
 import { formatMinutes, minutesBetween } from "../model/order-list";
-import { ConfirmButton } from "./confirm-button";
 
 type TablesPanelProps = {
   tables: Tables["tables"];
   checks: Check[];
   now: string;
   canOpen: boolean;
-  canClose: boolean;
+  // Paid and closed at the cash desk
+  canBill: boolean;
   pending: boolean;
   error?: string;
   onOpen: (tableId: string) => void;
-  onClose: (checkId: string) => void;
 };
 
 // Open a table while seating guests and read them the code: then no order waits for approval
-export function TablesPanel({ tables, checks, now, canOpen, canClose, pending, error, onOpen, onClose }: TablesPanelProps) {
+export function TablesPanel({ tables, checks, now, canOpen, canBill, pending, error, onOpen }: TablesPanelProps) {
   return (
     <>
       <SheetHeader title="Masalar" description="Masayı açınca çıkan kodu misafire söyle, siparişleri onay beklemez." />
@@ -46,8 +46,15 @@ export function TablesPanel({ tables, checks, now, canOpen, canClose, pending, e
                     <span className="text-xl font-semibold tracking-[0.1em] tabular-nums">{check.joinCode}</span>
                   </p>
                 )}
-                {check && canClose && (
-                  <ConfirmButton label="Kapat" confirmLabel="Evet, kapat" disabled={pending} onConfirm={() => onClose(check.id)} />
+                {check && canBill && (
+                  // A link that looks like the other buttons: it goes to another page
+                  <Link
+                    href={`/dashboard/billing?check=${check.id}`}
+                    aria-label={`${table.name}, kasada aç`}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Kasada aç
+                  </Link>
                 )}
                 {!check && canOpen && (
                   <Button variant="outline" disabled={pending} aria-label={`${table.name}, aç`} onClick={() => onOpen(table.id)}>

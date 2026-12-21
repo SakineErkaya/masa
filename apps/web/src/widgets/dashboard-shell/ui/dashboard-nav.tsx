@@ -1,20 +1,33 @@
 "use client";
 
-import { BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
+import type { Role } from "@repo/shared/auth";
+import { canTakePayments } from "@repo/shared/billing";
+import { BanknoteIcon, BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
-const links = [
+// canSee: pages a role can't use aren't offered (the page and the API refuse them anyway)
+const allLinks: { href: string; label: string; icon: typeof LayoutDashboardIcon; canSee?: (role: Role) => boolean }[] = [
   { href: "/dashboard", label: "Panel", icon: LayoutDashboardIcon },
   { href: "/dashboard/orders", label: "Siparişler", icon: ReceiptTextIcon },
+  { href: "/dashboard/billing", label: "Kasa", icon: BanknoteIcon, canSee: canTakePayments },
   { href: "/dashboard/menu", label: "Menü", icon: BookOpenIcon },
 ];
 
 // All rows have the same height, so the highlight slides by whole rows (--i) and nothing is measured.
 // When the sidebar collapses the labels fade, but stay in the page as the links' accessible names.
-export function DashboardNav({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+export function DashboardNav({
+  role,
+  collapsed = false,
+  onNavigate,
+}: {
+  role: Role;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
+  const links = allLinks.filter((link) => link.canSee?.(role) ?? true);
   const activeIndex = links.findIndex((link) => link.href === pathname);
   return (
     <nav aria-label="Panel" style={{ "--i": activeIndex } as CSSProperties} className="relative grid">

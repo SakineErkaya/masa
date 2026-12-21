@@ -3,7 +3,7 @@
 import { orderRefusalSchema, type GuestTableState, type OrderRefusal } from "@repo/shared/ordering";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
-import { coalesce } from "@/shared/lib";
+import { coalesce, randomUUID } from "@/shared/lib";
 import { useLiveUpdates } from "@/shared/realtime";
 import {
   fetchTableState,
@@ -15,7 +15,7 @@ import {
 } from "../api/table-orders";
 import type { SavedLine } from "./guest-list";
 import { isLive } from "./order-status";
-import { randomUUID, sendKeyFor } from "./send-key";
+import { sendKeyFor } from "./send-key";
 
 // Live updates bring changes at once; polling is the safety net, tighter while they are down
 const POLL_LIVE_MS = 30_000;

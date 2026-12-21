@@ -15,7 +15,7 @@ export function DashboardShell({
 }) {
   return (
     <div className="min-h-svh lg:flex">
-      <Sidebar defaultCollapsed={sidebarCollapsed} />
+      <Sidebar defaultCollapsed={sidebarCollapsed} role={session.role} />
       <div className="min-w-0 flex-1">
         <Header session={session} />
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">{children}</div>
