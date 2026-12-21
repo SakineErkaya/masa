@@ -46,7 +46,9 @@ describe("nextOrderStep", () => {
     expect(nextOrderStep(order("WAITING"), "KITCHEN")).toBeNull();
     expect(nextOrderStep(order("RECEIVED"), "KITCHEN")).toMatchObject({ to: "FIRED" });
     expect(nextOrderStep(order("RECEIVED"), "CASHIER")).toBeNull();
-    expect(nextItemStep({ id: "x", status: "READY" }, "KITCHEN")).toBeNull();
+    expect(nextItemStep({ id: "x", status: "FIRED" }, "CASHIER")).toBeNull();
+    // Whoever runs the pass hands plates over, kitchen included
+    expect(nextItemStep({ id: "x", status: "READY" }, "KITCHEN")).toMatchObject({ to: "SERVED" });
     expect(nextItemStep({ id: "x", status: "READY" }, "WAITER")).toMatchObject({ to: "SERVED", itemIds: ["x"] });
   });
 });

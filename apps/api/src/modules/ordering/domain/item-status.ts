@@ -1,19 +1,33 @@
 import type { ItemStatus } from "@repo/shared/ordering";
 
-// Forward only. VOID is possible until the plate is on the table; after that it is a matter for the bill.
+// Forward moves. The kitchen may skip FIRED: one tap on its screen makes a plate READY.
+// VOID is possible until the plate is on the table; after that it is a matter for the bill.
 const NEXT: Record<ItemStatus, readonly ItemStatus[]> = {
-  NEW: ["FIRED", "VOID"],
+  NEW: ["FIRED", "READY", "VOID"],
   FIRED: ["READY", "VOID"],
   READY: ["SERVED", "VOID"],
   SERVED: [],
   VOID: [],
 };
 
-export const canMove = (from: ItemStatus, to: ItemStatus) => NEXT[from].includes(to);
+// The one way back: a plate marked ready by mistake. Only when the request names where it comes
+// from, so a stale screen asking for FIRED can't quietly pull a ready plate back.
+const BACK: Partial<Record<ItemStatus, ItemStatus>> = { READY: "FIRED" };
 
-// The states an item may come from, to ask the database for exactly those rows
+export const canMove = (from: ItemStatus, to: ItemStatus) => NEXT[from].includes(to) || BACK[from] === to;
+
+// The states an item may come from when the request doesn't say: forward moves only
 export const statesBefore = (to: ItemStatus) =>
-  (Object.keys(NEXT) as ItemStatus[]).filter((from) => canMove(from, to));
+  (Object.keys(NEXT) as ItemStatus[]).filter((from) => NEXT[from].includes(to));
+
+// When the item got there, for the kitchen's "last finished" list and later for timings.
+// Going back from READY forgets the time it was ready.
+export function stampsFor(to: ItemStatus, now: Date): { readyAt?: Date | null; servedAt?: Date } {
+  if (to === "READY") return { readyAt: now };
+  if (to === "FIRED") return { readyAt: null };
+  if (to === "SERVED") return { servedAt: now };
+  return {};
+}
 
 export type OrderProgress = "RECEIVED" | "PREPARING" | "READY" | "SERVED" | "CANCELLED";
 

@@ -128,6 +128,36 @@ describe("/api/menu", () => {
     await http().patch(`/api/menu/items/${itemId}`).set("Cookie", cookie).send({ name: "x" }).expect(404);
   });
 
+  it("lets the kitchen mark an item sold out and back, but change nothing else", async () => {
+    const { id } = await createItem((await createCategory("Ana yemekler")).id);
+    const kitchen = await loginCookie(
+      app,
+      (await seedMember(app, owner.restaurant.id, "KITCHEN", "kitchen@example.com")).email,
+    );
+    const waiter = await loginCookie(
+      app,
+      (await seedMember(app, owner.restaurant.id, "WAITER", "waiter@example.com")).email,
+    );
+    const setAvailable = (isAvailable: unknown, as = kitchen, itemId = id) =>
+      http().put(`/api/menu/items/${itemId}/availability`).set("Cookie", as).send({ isAvailable });
+    const isAvailable = async () =>
+      (await app.get(SystemPrismaService).menuItem.findUniqueOrThrow({ where: { id } })).isAvailable;
+
+    await setAvailable(false).expect(204);
+    expect(await isAvailable()).toBe(false);
+    await setAvailable(true).expect(204);
+    expect(await isAvailable()).toBe(true);
+
+    await setAvailable(false, waiter).expect(403);
+    await setAvailable("no").expect(400);
+    await http().patch(`/api/menu/items/${id}`).set("Cookie", kitchen).send({ priceKurus: 1 }).expect(403);
+
+    const stranger = await loginCookie(app, (await seedOwner(app, "other@example.com")).email);
+    await setAvailable(false, stranger).expect(404);
+    await http().delete(`/api/menu/items/${id}`).set("Cookie", cookie).expect(204);
+    await setAvailable(false).expect(404); // archived
+  });
+
   it("answers 400, not 500, for a malformed id", async () => {
     await http().patch("/api/menu/items/not-a-uuid").set("Cookie", cookie).send({ name: "x" }).expect(400);
   });

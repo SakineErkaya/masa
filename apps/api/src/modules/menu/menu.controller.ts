@@ -1,11 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
 import {
+  AVAILABILITY_SETTERS,
   createCategorySchema,
+  setAvailabilitySchema,
   createMenuItemSchema,
   updateCategorySchema,
   updateMenuItemSchema,
   type CreateCategoryInput,
   type CreateMenuItemInput,
+  type SetAvailabilityInput,
   type UpdateCategoryInput,
   type UpdateMenuItemInput,
 } from "@repo/shared/menu";
@@ -17,7 +20,7 @@ import { MenuItemsService } from "./menu-items.service";
 import { MenuService } from "./menu.service";
 
 // Reading the menu: every member (waiters and the kitchen need it too).
-// Changing it: owners and managers. The restaurant always comes from the access token.
+// Changing it: owners and managers; the kitchen only marks items sold out. The restaurant always comes from the access token.
 // ParseUUIDPipe turns a malformed id into a 400 before it reaches the database.
 @Controller("menu")
 export class MenuController {
@@ -74,6 +77,18 @@ export class MenuController {
     @Body(new ZodValidationPipe(updateMenuItemSchema)) body: UpdateMenuItemInput,
   ) {
     return this.items.update(user.restaurantId, id, body);
+  }
+
+  // Its own endpoint, so the kitchen can mark sold out without being able to change prices
+  @Put("items/:id/availability")
+  @Roles(...AVAILABILITY_SETTERS)
+  @HttpCode(204)
+  setAvailability(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(setAvailabilitySchema)) body: SetAvailabilityInput,
+  ) {
+    return this.items.setAvailability(user.restaurantId, id, body.isAvailable);
   }
 
   @Delete("items/:id")

@@ -15,9 +15,9 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 ## Sipariş
 - [ ] Yanıtı tamamen kaybolan siparişin ürünleri telefonun listesinde kalıyor. 10 dakika içinde aynı liste gönderilirse ikinci sipariş oluşmaz; sonra gönderilirse yeni sipariş sayılır.
 - [ ] Adisyon kapanınca sipariş misafirin telefonundan kayboluyor; kapanış ya da teşekkür ekranı yok.
-- [ ] İptal nedeni, iptal eden kişi ve adım saatleri (hazırlanma, servis) saklanmıyor; raporlar ve mutfak süreleri için gerekecek.
+- [ ] İptal nedeni, iptal eden kişi ve hazırlamaya başlama saati saklanmıyor (hazır ve servis saatleri `readyAt`/`servedAt` ile saklanıyor); raporlar için gerekecek.
 - [ ] Yeni sipariş yalnızca "Siparişler" sayfasında ve sekme başlığında görünüyor; sesli uyarı ve diğer panel sayfalarında sayı yok.
-- [ ] Yanlışlıkla ilerletilen ürün geri alınamıyor.
+- [ ] "Servis edildi" geri alınamıyor (Hazır'dan geri dönüş var).
 - [ ] Masaya göre toplam hesap panelde yok, siparişler ayrı satırlarda (`billing` ile).
 - [ ] Adisyon kapatma ödemeyi kontrol etmiyor (`billing` ile).
 - [ ] Adisyon kapatılmazsa masadan kalkan misafirin telefonu sipariş vermeye devam edebilir. Uzun süre açık kalan adisyon için uyarı düşünülecek.
@@ -43,11 +43,12 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 
 ## Mutfak
 - [ ] Mutfak ekranı ve tablete PIN ile giriş.
-- [ ] Mutfak rolü ürünü "tükendi" yapabilmeli; fiyat ve içerik değiştiremez.
-- [ ] Bölüm yönlendirmesi için ürünün (ya da kategorinin) bir bölümü olmalı (Sıcak, Soğuk, Bar); şemada henüz yok. Bölüm listesi restorana göre değişebilir.
+- [ ] "Tükendi" değişince olay yazılmıyor: açık misafir menüleri ve panel eski bilgiyi sayfa yenilenene kadar gösterir (sipariş gönderirken sunucu yine reddeder).
+- [ ] Bölümler sabit üç tane (`Station`: Sıcak, Soğuk, Bar); restoranın kendi bölümlerini tanımlaması yok.
+- [ ] Mutfak ekranı şimdilik `kitchen@` hesabıyla açılır; tablete PIN ile cihaz girişi ayrı iş.
 - [ ] Sarı ve kırmızı süre eşikleri prototipte sabit; restoran ayarı olmalı mı, ürünün hazırlık süresine mi bağlanmalı, karar verilmedi.
 - [ ] Yeni sipariş sesi: tarayıcı sesi ancak bir dokunuştan sonra çalar ("Başlat" düğmesi). Ekranın kararmaması için Wake Lock; desteklemeyen tarayıcıda ne olacağı belli değil.
-- [ ] "Son biten" prototipte sınırsız ve sayfa yenilenince sıfırlanır; üründe kaç fiş tutulacağı ve eski fişler için geçmiş görünümü olup olmayacağı belirlenmedi.
+- [ ] "Son biten" yalnızca açık masaların siparişlerinden gelir (`readyAt`/`servedAt`); masa kapanınca geri getirilemez. Kaç fiş gösterileceği ekranla belirlenecek.
 - [ ] Çok uzun tek fiş (ör. 30 satır) birden fazla sütuna yayılır; sütun sayısını aşarsa "+N sütun" dışında bir çözüm yok.
 
 ## Kalite ve diğer
@@ -56,3 +57,4 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Panelde ciro grafikleri örnek veriyle; gerçek siparişlere bağlanacak.
 - [ ] Yanlış restoran adresi doğru ekranı gösteriyor ama HTTP 200 dönüyor (bilerek; gerekirse değiştirilecek).
 - [ ] E-posta doğrulama (isteğe bağlı).
+- [ ] Yerelde `pnpm dev` açıkken `packages/shared`'a yeni bir dışa aktarım eklenince Nest'in izleme derlemesi onu görmüyor ve hata veriyor; geliştirme sunucusunu yeniden başlatmak çözüyor. Nedeni araştırılmadı.

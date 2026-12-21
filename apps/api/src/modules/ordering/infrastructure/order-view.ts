@@ -27,7 +27,7 @@ export const orderFields = {
 type OrderRow = Prisma.OrderGetPayload<{ select: typeof orderFields }>;
 
 // The JSON column has no type in the database; we wrote it, but check it on the way out
-const modifiersSchema = z.array(z.object({ name: z.string() }));
+export const modifiersSchema = z.array(z.object({ name: z.string() }));
 
 function stateOf(order: OrderRow): OrderState {
   if (order.status === "PENDING") return "WAITING";
