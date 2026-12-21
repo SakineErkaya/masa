@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mutfak ekranı: prototip</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/tabla-0.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: "Ysabeau Office";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url(fonts/tabla-0.woff2) format("woff2");
+}
+
+/* Few colors, each with one job. Status colors live only in ticket headers. */
+:root {
+  --ground: #1b1018;      /* kitchen token */
+  --body: #2b1d29;        /* every ticket body, whatever its age */
+  --line: #ffffff17;
+  --ink: #ffffff;
+  --muted: #ffffff94;
+  --fresh: #4a2f46;       /* status: on time */
+  --soon: #f2c14e;        /* status: getting long */
+  --late: #e0483f;        /* status: late */
+  --dark-ink: #24121f;
+  --focus: #ffffff;
+
+  /* Fixed heights: the column packing below counts in these */
+  --head: 76px;
+  --row: 46px;
+  --sub: 30px;
+  --group: 32px;
+  --foot: 40px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--ground); color: var(--ink);
+  font: 600 20px/1.2 "Ysabeau Office", Optima, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-tap-highlight-color: transparent; user-select: none; overflow: hidden;
+}
+button { font: inherit; color: inherit; border: 0; background: none; text-align: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.app { height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+
+/* ─── Top bar ─── */
+.top { display: flex; align-items: center; gap: 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); min-width: 0; }
+.clock { font-size: 24px; font-weight: 800; }
+.screens { display: flex; gap: 4px; background: #ffffff0d; padding: 4px; border-radius: 14px; }
+.screens button { min-height: 50px; padding: 0 18px; border-radius: 10px; font-size: 20px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.screens button[aria-pressed="true"] { background: var(--ink); color: var(--dark-ink); }
+.screens b { font-weight: 800; }
+.spacer { flex: 1; }
+.late-count { background: var(--late); border-radius: 10px; padding: 8px 12px; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+.recall { min-height: 50px; padding: 0 16px; border-radius: 10px; border: 1px solid #ffffff38; display: flex; gap: 8px; align-items: center; color: var(--ink); }
+.recall[disabled] { opacity: .35; cursor: default; }
+
+/* ─── Board: ticket columns + all-day rail ─── */
+.board { display: grid; grid-template-columns: 1fr 236px; min-height: 0; }
+.rail-wrap { position: relative; min-width: 0; }
+.columns { height: 100%; display: flex; gap: 12px; padding: 14px 16px; overflow-x: auto; overflow-y: hidden; }
+.col { flex: none; width: var(--col-w, 280px); display: flex; flex-direction: column; gap: 12px; }
+.more { position: absolute; right: 0; top: 0; bottom: 0; width: 140px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ground)); display: grid; place-items: end end; padding: 0 14px 16px 0; }
+.more span { background: var(--ground); border: 1px solid #ffffff24; border-radius: 999px; padding: 6px 12px; font-size: 16px; white-space: nowrap; color: var(--muted); }
+
+/* ─── Ticket ─── */
+.ticket { background: var(--body); border-radius: 14px; overflow: hidden; transition: opacity .22s, transform .22s; }
+.ticket.leaving { opacity: 0; transform: translateY(-8px); }
+.head { height: var(--head); background: var(--hbg); color: var(--hfg); display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 8px 0 14px; gap: 8px; }
+[data-level="fresh"] { --hbg: var(--fresh); --hfg: var(--ink); }
+[data-level="soon"] { --hbg: var(--soon); --hfg: var(--dark-ink); }
+[data-level="late"] { --hbg: var(--late); --hfg: var(--ink); }
+.who { min-width: 0; }
+.who .table { font-size: 28px; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.who .meta { font-size: 15px; opacity: .85; margin-top: 5px; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.who .meta .new { background: var(--ink); color: var(--dark-ink); border-radius: 6px; padding: 1px 6px; font-weight: 800; }
+.right { display: flex; align-items: center; gap: 6px; }
+.age { font-size: 28px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+.age .u { font-size: 16px; font-weight: 600; margin-left: -2px; align-self: flex-end; padding-bottom: 3px; }
+.ic-soon, .ic-late { display: none; }
+[data-level="soon"] .ic-soon, [data-level="late"] .ic-late { display: block; }
+[data-level="soon"] .ic-fresh, [data-level="late"] .ic-fresh { display: none; }
+.bump { width: 54px; height: 54px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; background: color-mix(in srgb, var(--hfg) 16%, transparent); }
+.cont-head { height: var(--sub); display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+/* Station groups (pass screen) */
+.group { height: var(--group); display: flex; align-items: flex-end; justify-content: space-between; padding: 0 14px 4px; font-size: 16px; color: var(--muted); }
+.group.complete { color: var(--ink); }
+.group .state { display: flex; align-items: center; gap: 5px; }
+
+/* Lines: quantity, name; modifiers and notes on their own rows */
+.line { width: 100%; display: block; padding: 0 14px; border-top: 1px solid var(--line); }
+.group + .line, .lines > .line:first-child { border-top: 0; }
+.line .main { height: var(--row); display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 6px; }
+.line .q { font-size: 24px; font-weight: 800; }
+.line .n { font-size: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line .done-i { display: none; font-size: 22px; }
+.line .sub { height: var(--sub); display: flex; align-items: center; padding-left: 42px; font-size: 18px; color: var(--muted); }
+/* Removals and notes are the riskiest text in the room: inverted, never shortened */
+.line .sub.warn span { background: var(--ink); color: var(--dark-ink); border-radius: 6px; padding: 1px 8px; font-weight: 800; }
+.line.done .main, .line.done .sub { opacity: .38; }
+.line.done .n { text-decoration: line-through; text-decoration-thickness: 2px; }
+.line.done .done-i { display: block; }
+.line.lit { background: #ffffff1f; box-shadow: inset 4px 0 0 var(--ink); }
+
+.foot { height: var(--foot); display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: var(--muted); border-top: 1px solid var(--line); gap: 6px; white-space: nowrap; overflow: hidden; }
+.foot b { color: var(--ink); font-weight: 600; }
+
+/* ─── All-day rail ─── */
+.rail { border-left: 1px solid var(--line); padding: 14px 12px; overflow-y: auto; }
+.rail h2 { font-size: 18px; font-weight: 600; color: var(--muted); padding: 0 6px 8px; }
+.rail ul { list-style: none; display: grid; gap: 4px; }
+.rail button { width: 100%; min-height: 50px; display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 10px; }
+.rail button[aria-pressed="true"] { background: var(--ink); color: var(--dark-ink); }
+.rail .c { font-size: 24px; font-weight: 800; text-align: right; }
+.rail .d { font-size: 19px; line-height: 1.15; }
+.rail .d small { display: block; font-size: 15px; opacity: .75; }
+
+.empty { height: 100%; width: 100%; display: grid; place-items: center; text-align: center; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-size: 30px; font-weight: 800; margin-bottom: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrive .head { animation: arrive 1.6s ease-out; }
+  @keyframes arrive { 0%, 30% { filter: brightness(1.6); } 100% { filter: none; } }
+}
+
+/* Undo */
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 150%); transition: transform .22s; background: var(--ink); color: var(--dark-ink);
+  border-radius: 14px; padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 16px; font-size: 20px; box-shadow: 0 10px 30px #000a; }
+.toast.show { transform: translate(-50%, 0); }
+.toast button { background: var(--dark-ink); color: var(--ink); min-height: 50px; padding: 0 18px; border-radius: 10px; font-weight: 800; }
+.toast button[hidden] { display: none; }
+
+@media (max-width: 1000px) {
+  .board { grid-template-columns: 1fr; }
+  .rail { display: none; }
+  .top { flex-wrap: wrap; }
+  .screens { order: 3; width: 100%; }
+  .screens button { flex: 1; justify-content: center; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="clock" id="clock"></span>
+    <nav class="screens" id="screens" aria-label="Ekran"></nav>
+    <span class="spacer"></span>
+    <span id="late"></span>
+    <button type="button" class="recall" id="recall" disabled>
+      <svg class="i" aria-hidden="true"><use href="#back"/></svg>Son biten
+    </button>
+  </header>
+  <div class="board">
+    <div class="rail-wrap">
+      <main class="columns" id="columns"></main>
+      <div class="more" id="more" hidden></div>
+    </div>
+    <aside class="rail" id="rail" aria-label="Bekleyen toplamlar"></aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toast-text"></span><button type="button" id="undo">Geri al</button></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="clock-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+</svg>
+
+<script>
+const MIN = 60_000;
+const SOON_AFTER = 8, LATE_AFTER = 15;
+const STATIONS = { hot: "Sıcak", cold: "Soğuk", bar: "Bar" };
+// Pixel heights, same as the CSS variables
+const H = { head: 76, row: 46, sub: 30, group: 32, foot: 40, gap: 12 };
+
+const DISHES = {
+  mercimek: ["Mercimek çorbası", "hot"], kofte: ["Izgara köfte", "hot"], sis: ["Tavuk şiş", "hot"],
+  hunkar: ["Hünkâr beğendi", "hot"], pide: ["Kıymalı pide", "hot"], kanat: ["Tavuk kanat", "hot"],
+  coban: ["Çoban salata", "cold"], humus: ["Humus", "cold"], haydari: ["Haydari", "cold"], ezme: ["Acılı ezme", "cold"],
+  ayran: ["Ayran", "bar"], cay: ["Çay", "bar"], limonata: ["Ev limonatası", "bar"], soda: ["Maden suyu", "bar"],
+};
+
+let seq = 0;
+// mods: plain choices ("Az pişmiş"); warn: removals and notes, which must stand out
+const item = (key, qty, mods = [], warn = []) => ({ id: ++seq, key, name: DISHES[key][0], st: DISHES[key][1], qty, mods, warn, done: false });
+const ago = (m) => Date.now() - m * MIN;
+
+let tickets = [
+  { id: 1, table: "Masa 4", guests: 2, waiter: "Zeynep", placed: ago(17.2), items: [item("kofte", 2, ["Az pişmiş"]), item("coban", 1, [], ["Soğansız"]), item("ayran", 2)] },
+  { id: 2, table: "Masa 12", guests: 8, waiter: "Emre", placed: ago(13.1), items: [
+    item("mercimek", 4), item("kofte", 3, ["Az pişmiş"]), item("kofte", 1, ["İyi pişmiş"]), item("sis", 2, [], ["Pilavsız"]),
+    item("hunkar", 1), item("pide", 2), item("coban", 2), item("humus", 1), item("haydari", 1), item("ezme", 1, [], ["Çok acı olmasın"]),
+    item("ayran", 4), item("cay", 2), item("limonata", 2) ] },
+  { id: 3, table: "Bahçe 2", guests: 3, waiter: "Emre", placed: ago(9.1), items: [item("hunkar", 1), item("sis", 1, [], ["Çocuk için, acısız"]), item("limonata", 2)] },
+  { id: 4, table: "Masa 1", guests: 2, waiter: "Zeynep", placed: ago(5.3), items: [item("mercimek", 1), item("kofte", 1, ["İyi pişmiş"]), item("cay", 2)] },
+  { id: 5, table: "Masa 6", guests: 4, waiter: "Zeynep", placed: ago(2.2), items: [item("haydari", 1), item("coban", 2), item("sis", 2), item("kanat", 1), item("soda", 2)] },
+];
+// Some progress already: the bar was quick, one salad of Masa 12 is ready
+for (const t of tickets) for (const it of t.items) if (it.st === "bar" && t.id <= 2) it.done = true;
+tickets[1].items[6].done = true;
+
+const upcoming = [
+  ["Masa 3", 2, "Emre", [["mercimek", 2], ["ayran", 2]]],
+  ["Bahçe 5", 3, "Zeynep", [["kofte", 1, ["Az pişmiş"]], ["humus", 1], ["limonata", 1]]],
+  ["Masa 8", 4, "Emre", [["sis", 3], ["coban", 1, [], ["Domatessiz"]], ["cay", 3]]],
+];
+
+let screen = new URLSearchParams(location.search).get("ekran") || "hot";
+let litKey = null;
+const arrived = new Set();
+let bumped = []; // finished tickets per screen, newest last, for "Son biten"
+
+// ─── helpers ───
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const minutes = (t) => Math.max(0, Math.floor((Date.now() - t) / MIN));
+const level = (t) => { const m = (Date.now() - t) / MIN; return m >= LATE_AFTER ? "late" : m >= SOON_AFTER ? "soon" : "fresh"; };
+const icon = (id, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const levelIcons = icon("clock-i", "ic-fresh") + icon("hourglass", "ic-soon") + icon("alert", "ic-late");
+const hhmm = (t) => new Date(t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const isPass = () => screen === "pass";
+const mine = (t) => (isPass() ? t.items : t.items.filter((it) => it.st === screen));
+const openOnScreen = (t) => mine(t).some((it) => !it.done);
+const visibleTickets = () => tickets.filter(openOnScreen).sort((a, b) => a.placed - b.placed);
+const lineHeight = (it) => H.row + (it.mods.length ? H.sub : 0) + H.sub * it.warn.length;
+const groupKey = (it) => it.key + "|" + it.mods.join(",") + "|" + it.warn.join(",");
+
+// ─── layout: tickets into fixed columns, oldest top-left; a long ticket continues in the next column ───
+function blocksOf(t) {
+  // A ticket as a list of [kind, height, data]: the packer may cut between lines, never inside one
+  const blocks = [];
+  if (isPass()) {
+    for (const st of Object.keys(STATIONS)) {
+      const lines = t.items.filter((it) => it.st === st);
+      if (!lines.length) continue;
+      const complete = lines.every((it) => it.done);
+      blocks.push(["group", H.group, { st, complete, n: lines.reduce((a, it) => a + it.qty, 0) }]);
+      // Finished: the heading says so, its lines would only take room from the work left
+      if (!complete) for (const it of lines) blocks.push(["line", lineHeight(it), it]);
+    }
+  } else {
+    for (const it of mine(t)) blocks.push(["line", lineHeight(it), it]);
+    const others = t.items.filter((it) => it.st !== screen);
+    if (others.length) blocks.push(["foot", H.foot, others]);
+  }
+  return blocks;
+}
+
+function pack(list, columnHeight) {
+  const columns = [[]];
+  let used = 0;
+  const room = () => columnHeight - used;
+  const newColumn = () => { columns.push([]); used = 0; };
+  for (const t of list) {
+    const blocks = blocksOf(t);
+    const total = H.head + blocks.reduce((n, b) => n + b[1], 0);
+    // A ticket that fits a column is never cut: it moves to the next column instead
+    if (used > 0 && total > room() && total <= columnHeight) newColumn();
+    if (used > 0 && room() < H.head + H.row * 2) newColumn();
+    let piece = { t, blocks: [], cont: false };
+    used += H.head;
+    for (const b of blocks) {
+      if (b[1] > room() && piece.blocks.length) {
+        columns.at(-1).push(piece);
+        newColumn();
+        piece = { t, blocks: [], cont: true };
+        used += H.sub;
+      }
+      piece.blocks.push(b);
+      used += b[1];
+    }
+    columns.at(-1).push(piece);
+    used += H.gap;
+  }
+  return columns.filter((c) => c.length);
+}
+
+// ─── rendering ───
+function lineHtml(it) {
+  const lit = litKey && groupKey(it) === litKey;
+  return `<button type="button" class="line ${it.done ? "done" : ""} ${lit ? "lit" : ""}" data-item="${it.id}"
+      aria-label="${esc(it.qty + " " + it.name + [...it.mods, ...it.warn].map((m) => ", " + m).join(""))}${it.done ? ", hazır; geri almak için dokun" : ", hazır yap"}">
+    <span class="main"><span class="q">${it.qty}</span><span class="n">${esc(it.name)}</span><span class="done-i">${icon("check")}</span></span>
+    ${it.mods.length ? `<span class="sub">${esc(it.mods.join(", "))}</span>` : ""}
+    ${it.warn.map((w) => `<span class="sub warn"><span>${esc(w)}</span></span>`).join("")}
+  </button>`;
+}
+
+// What the other stations of this table are doing: a grill cook sees the salad is waiting
+function footHtml(others) {
+  const byStation = {};
+  for (const it of others) {
+    const s = (byStation[it.st] ??= { n: 0, open: 0 });
+    s.n += it.qty;
+    if (!it.done) s.open += it.qty;
+  }
+  const parts = Object.entries(byStation).map(([st, s]) => `${STATIONS[st]} ${s.n}${s.open ? "" : ", <b>hazır</b>"}`);
+  return `<div class="foot">Masada ayrıca: ${parts.join("; ")}</div>`;
+}
+
+function pieceHtml(p) {
+  const t = p.t;
+  const body = p.blocks.map(([kind, , d]) => {
+    if (kind === "line") return lineHtml(d);
+    if (kind === "group") return `<div class="group ${d.complete ? "complete" : ""}"><span>${STATIONS[d.st]}</span>${d.complete ? `<span class="state">${icon("check")}${d.n} ürün hazır</span>` : ""}</div>`;
+    return footHtml(d);
+  }).join("");
+  const head = p.cont
+    ? `<div class="cont-head">${esc(t.table)}, devamı</div>`
+    : `<div class="head">
+        <div class="who"><span class="table">${esc(t.table)}</span>
+          <span class="meta">${arrived.has(t.id) ? `<span class="new">Yeni</span>` : ""}${t.guests} kişi, ${esc(t.waiter)}, ${hhmm(t.placed)}</span></div>
+        <div class="right"><span class="age" data-since="${t.placed}">${levelIcons}<span class="mins">${minutes(t.placed)}</span><span class="u">dk</span></span>
+          <button type="button" class="bump" data-bump="${t.id}" aria-label="${esc(t.table)}: ${isPass() ? "fişin tamamı" : STATIONS[screen] + " kısmı"} hazır">${icon("check")}</button></div>
+      </div>`;
+  return `<article class="ticket ${!p.cont && arrived.has(t.id) ? "arrive" : ""}" data-ticket="${t.id}" data-level="${level(t.placed)}" data-level-since="${t.placed}">${head}<div class="lines">${body}</div></article>`;
+}
+
+function render() {
+  const count = (st) => tickets.reduce((n, t) => n + t.items.filter((it) => !it.done && (st === "pass" || it.st === st)).reduce((a, it) => a + it.qty, 0), 0);
+  document.getElementById("screens").innerHTML = [["hot", "Sıcak"], ["cold", "Soğuk"], ["bar", "Bar"], ["pass", "Pas"]]
+    .map(([k, label]) => `<button type="button" data-screen="${k}" aria-pressed="${screen === k}">${label} <b>${count(k)}</b></button>`).join("");
+  const list = visibleTickets();
+  const late = list.filter((t) => level(t.placed) === "late").length;
+  document.getElementById("late").innerHTML = late ? `<span class="late-count">${icon("alert")}${late} fiş gecikti</span>` : "";
+  document.getElementById("recall").disabled = !bumped.some((b) => b.screen === screen);
+
+  const box = document.getElementById("columns");
+  const columnHeight = box.clientHeight - 28;
+  const n = Math.max(1, Math.floor((box.clientWidth - 32 + 12) / (272 + 12)));
+  box.style.setProperty("--col-w", `${Math.floor((box.clientWidth - 32 - 12 * (n - 1)) / n)}px`);
+  const columns = pack(list, columnHeight);
+  box.innerHTML = columns.length
+    ? columns.map((c) => `<div class="col">${c.map(pieceHtml).join("")}</div>`).join("")
+    : `<div class="empty"><div><strong>Bekleyen fiş yok</strong>Yeni sipariş gelince burada görünür ve ses çalar.</div></div>`;
+  const hidden = Math.max(0, columns.length - n);
+  const more = document.getElementById("more");
+  more.hidden = hidden === 0;
+  more.innerHTML = hidden ? `<span>+${hidden} sütun</span>` : "";
+
+  // All-day rail: what this screen still has to make, most first
+  const totals = new Map();
+  for (const t of list) for (const it of mine(t)) {
+    if (it.done) continue;
+    const k = groupKey(it);
+    const g = totals.get(k) ?? { it, n: 0 };
+    g.n += it.qty;
+    totals.set(k, g);
+  }
+  const rows = [...totals.entries()].sort((a, b) => b[1].n - a[1].n);
+  document.getElementById("rail").innerHTML = `<h2>Toplam bekleyen</h2><ul>${rows.map(([k, g]) => `
+    <li><button type="button" data-lit="${esc(k)}" aria-pressed="${litKey === k}">
+      <span class="c">${g.n}</span><span class="d">${esc(g.it.name)}${g.it.mods.length || g.it.warn.length ? `<small>${esc([...g.it.mods, ...g.it.warn].join(", "))}</small>` : ""}</span>
+    </button></li>`).join("")}</ul>`;
+}
+
+// ─── undo and recall ───
+let undoFn = null, toastTimer;
+function say(text, fn) {
+  undoFn = fn;
+  document.getElementById("toast-text").textContent = text;
+  document.getElementById("undo").hidden = !fn;
+  const toast = document.getElementById("toast");
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 6000);
+}
+document.getElementById("undo").onclick = () => { undoFn?.(); undoFn = null; document.getElementById("toast").classList.remove("show"); render(); };
+
+function finish(t, lines, text) {
+  const before = lines.map((it) => [it, it.done]);
+  lines.forEach((it) => (it.done = true));
+  const restore = () => before.forEach(([it, d]) => (it.done = d));
+  const entry = { screen, t, restore };
+  if (!openOnScreen(t)) bumped.push(entry);
+  say(text, () => { restore(); bumped = bumped.filter((b) => b !== entry); });
+}
+
+function leaveThen(t, after) {
+  const els = document.querySelectorAll(`[data-ticket="${t.id}"]`);
+  if (!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return after();
+  els.forEach((el) => el.classList.add("leaving"));
+  setTimeout(after, 220);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.screen) { screen = b.dataset.screen; litKey = null; history.replaceState(null, "", "?ekran=" + screen); return render(); }
+  if (b.dataset.lit !== undefined) { litKey = litKey === b.dataset.lit ? null : b.dataset.lit; return render(); }
+  if (b.dataset.item) {
+    const id = Number(b.dataset.item);
+    const t = tickets.find((x) => x.items.some((it) => it.id === id));
+    const it = t.items.find((x) => x.id === id);
+    if (it.done) { it.done = false; return render(); }
+    finish(t, [it], `${t.table}: ${it.qty} ${it.name} hazır.`);
+    return openOnScreen(t) ? render() : leaveThen(t, render);
+  }
+  if (b.dataset.bump) {
+    const t = tickets.find((x) => x.id === Number(b.dataset.bump));
+    finish(t, mine(t).filter((it) => !it.done), `${t.table}${isPass() ? "" : ", " + STATIONS[screen].toLowerCase() + " kısmı"} hazır.`);
+    return leaveThen(t, render);
+  }
+  if (b.id === "recall") {
+    const last = [...bumped].reverse().find((x) => x.screen === screen);
+    if (!last) return;
+    last.restore();
+    bumped = bumped.filter((x) => x !== last);
+    say(`${last.t.table} geri getirildi.`, null);
+    return render();
+  }
+});
+
+// Time moves without a re-render
+function tick() {
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  document.querySelectorAll("[data-since] .mins").forEach((el) => (el.textContent = minutes(Number(el.parentElement.dataset.since))));
+  document.querySelectorAll("[data-level-since]").forEach((el) => (el.dataset.level = level(Number(el.dataset.levelSince))));
+}
+
+// A new order every 25 seconds, so the prototype feels like a service
+setInterval(() => {
+  const next = upcoming.shift();
+  if (!next) return;
+  const [table, guests, waiter, lines] = next;
+  const t = { id: 100 + upcoming.length, table, guests, waiter, placed: Date.now(), items: lines.map(([k, q, m, w]) => item(k, q, m, w)) };
+  tickets.push(t);
+  arrived.add(t.id);
+  render();
+  setTimeout(() => { arrived.delete(t.id); render(); }, 60_000);
+}, 25_000);
+
+addEventListener("resize", render);
+render();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
