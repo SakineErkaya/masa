@@ -27,7 +27,7 @@ async function createAcceptedOrder(db: SystemPrismaService, restaurantId: string
       decidedAt: new Date(),
     },
   });
-  await db.orderItem.create({
+  const line = await db.orderItem.create({
     data: {
       restaurantId,
       orderId: order.id,
@@ -40,6 +40,7 @@ async function createAcceptedOrder(db: SystemPrismaService, restaurantId: string
       position: 0,
     },
   });
+  return { checkId: check.id, orderItemId: line.id };
 }
 
 // Row-level security, checked against the real database through the API's own client
@@ -185,6 +186,29 @@ describe("row-level security", () => {
       await tenant.order.findMany(),
       await tenant.orderItem.findMany(),
     ]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
+  });
+
+  it("isolates the payment tables", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const { id: restaurantId } of [a, b]) {
+      const { checkId, orderItemId } = await createAcceptedOrder(system, restaurantId);
+      const payment = await system.payment.create({
+        data: {
+          restaurantId,
+          checkId,
+          method: "CASH",
+          amountKurus: 100,
+          idempotencyKey: randomUUID(),
+        },
+      });
+      await system.paymentAllocation.create({
+        data: { restaurantId, paymentId: payment.id, orderItemId, amountKurus: 100, count: 1 },
+      });
+    }
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [await tenant.payment.findMany(), await tenant.paymentAllocation.findMany()]) {
       expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
     }
   });

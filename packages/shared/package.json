@@ -8,6 +8,10 @@
       "types": "./src/auth.ts",
       "default": "./dist/auth.js"
     },
+    "./billing": {
+      "types": "./src/billing.ts",
+      "default": "./dist/billing.js"
+    },
     "./floor": {
       "types": "./src/floor.ts",
       "default": "./dist/floor.js"

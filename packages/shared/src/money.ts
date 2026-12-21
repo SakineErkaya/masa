@@ -32,3 +32,13 @@ export function parseTlToKurus(input: string): number | null {
   const total = lira * 100 + kurus;
   return Number.isSafeInteger(total) ? total : null;
 }
+
+// Splits an amount into equal parts without losing a kuruş: 10000 in 3 → [3334, 3333, 3333].
+// The leftover kuruş go to the first parts, so the same split always gives the same result.
+export function splitKurus(totalKurus: number, parts: number): number[] {
+  if (!Number.isSafeInteger(totalKurus) || totalKurus < 0) throw new RangeError(`Not a whole kuruş amount: ${totalKurus}`);
+  if (!Number.isSafeInteger(parts) || parts < 1) throw new RangeError(`Cannot split into ${parts} parts`);
+  const base = Math.floor(totalKurus / parts);
+  const extra = totalKurus - base * parts;
+  return Array.from({ length: parts }, (_, i) => base + (i < extra ? 1 : 0));
+}

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
+import type { Bill, PaymentResult } from "@repo/shared/billing";
 import type { GuestTableState, KitchenTickets, StaffOrders } from "@repo/shared/ordering";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -76,6 +77,17 @@ describe("ordering", () => {
   async function serveEverything() {
     const ids = await itemIdsNow();
     for (const status of ["FIRED", "READY", "SERVED"]) await setStatus(status, ids).expect(204);
+  }
+  // The cash desk takes what is left in one card payment, so the table can be closed
+  async function payInFull(checkId: string | undefined) {
+    const bill = (await http().get(`/api/checks/${checkId}/bill`).set("Cookie", staff).expect(200)).body as Bill;
+    const paid = await http()
+      .post(`/api/checks/${checkId}/payments`)
+      .set("Cookie", staff)
+      .set("Idempotency-Key", randomUUID())
+      .send({ version: bill.version, method: "CARD", amountKurus: bill.remainingKurus })
+      .expect(200);
+    return (paid.body as PaymentResult).paymentId;
   }
   const memberCookie = async (role: "KITCHEN" | "WAITER" | "CASHIER") =>
     loginCookie(app, (await seedMember(app, restaurantId, role, `${role.toLowerCase()}@example.com`)).email);
@@ -231,7 +243,9 @@ describe("ordering", () => {
       const phone = await admittedPhone();
       const code = await codeOf(phone);
       await serveEverything();
-      await staffPost(`checks/${(await staffList()).checks[0]?.id}/close`).expect(204);
+      const checkId = (await staffList()).checks[0]?.id;
+      await payInFull(checkId);
+      await staffPost(`checks/${checkId}/close`).expect(204);
       expect(await phone.state()).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, orders: [] });
       await (await newPhone()).join(code).expect(409);
       expect((await phone.order().expect(200)).body).toMatchObject({ orders: [{ state: "WAITING" }] });
@@ -385,6 +399,7 @@ describe("ordering", () => {
       const refused = await staffPost(`checks/${checkId}/close`).expect(409);
       expect((refused.body as { message: string }).message).toContain("1 ürün");
       await serveEverything();
+      await payInFull(checkId);
       await staffPost(`checks/${checkId}/close`).expect(204);
     });
   });
@@ -403,6 +418,7 @@ describe("ordering", () => {
       await staffPost(`orders/${orderId}/accept`).expect(204);
       await serveEverything();
       const checkId = (await staffList()).checks[0]?.id;
+      const paymentId = await payInFull(checkId);
       await staffPost(`checks/${checkId}/close`).expect(204);
 
       const itemIds = await db.orderItem.findMany({ select: { id: true } });
@@ -414,7 +430,8 @@ describe("ordering", () => {
         { seq: 4, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("FIRED") },
         { seq: 5, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("READY") },
         { seq: 6, type: "ITEMS_STATUS_CHANGED", tableId, payload: items("SERVED") },
-        { seq: 7, type: "CHECK_CLOSED", tableId, payload: { checkId } },
+        { seq: 7, type: "PAYMENT_RECORDED", tableId, payload: { checkId, paymentId } },
+        { seq: 8, type: "CHECK_CLOSED", tableId, payload: { checkId } },
       ]);
     });
 
@@ -511,7 +528,9 @@ describe("ordering", () => {
 
       await serveEverything();
       expect((await kitchenList()).tickets).toHaveLength(1); // served plates stay for "Son biten"
-      await staffPost(`checks/${(await staffList()).checks[0]?.id}/close`).expect(204);
+      const checkId = (await staffList()).checks[0]?.id;
+      await payInFull(checkId);
+      await staffPost(`checks/${checkId}/close`).expect(204);
       expect((await kitchenList()).tickets).toEqual([]);
       await http().get("/api/kitchen/tickets").expect(401);
     });
