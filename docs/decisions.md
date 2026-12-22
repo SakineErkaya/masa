@@ -232,3 +232,17 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Siparişler panelinde "Kapat" yerine "Kasada aç"** (`/dashboard/billing?check=<id>`): masa kapatmak artık ödeme ister; kapatmayı tek yerde (kasada) tutmak iki farklı kapatma akışından daha anlaşılır. Bağlantı `Link` + `buttonVariants` ile: Base UI `Button`'ı `render` ile bağlantıya çevirince `role="button"` kalıyordu.
 
 **Tarayıcı testinde bulunan hata**: masa seçerken başlayan yenileme eski masanın cevabıyla yeni seçimi eziyordu. Ekrandaki hesap artık state ile aynı anda bir ref'e yazılıyor (`show()`), yenileme cevabı geldiğinde masa değişmişse atılıyor.
+
+### Masalar ve salon planı (API)
+
+**Bölüm (`Area`) ayrı tablo, masa bölüme isteğe bağlı bağlı.** "Salon", "Bahçe" gibi her bölümün kendi planı var. Masanın `areaId`'si boş olabilir: yeni masa plansız başlar, sonra yerleştirilir. Bileşik yabancı anahtar (`areaId`, `restaurantId`), bir masanın başka restoranın bölümüne bağlanmasını veritabanında engelliyor. Bölümler silinmez, arşivlenir; içinde masa varken arşivlenemez (kategoride ürün varken olduğu gibi).
+
+**Konum ızgara hücresi olarak (24 × 16), piksel değil.** `x`, `y`, `w`, `h` tam sayı hücre; şekil `RECT` ya da `ROUND`. Elenen: serbest piksel (farklı ekran boyutlarında kayar, hizalama zor) ve yüzde (hizalama ve çakışma hesabı ondalıkla uğraşır). Döndürme yerine genişlik/yükseklik: uzun masa 4 × 2 hücredir. Izgara boyutu `@repo/shared/floor`'da (`GRID_COLUMNS`, `GRID_ROWS`, `MAX_TABLE_CELLS`) ve migration'daki CHECK kısıtlarında; ikisi birlikte değişmeli.
+
+**Çakışma iki yerde engelleniyor.** (1) Saf domain fonksiyonu `floor/domain/layout.ts` (veritabanısız test edilir, kullanıcıya anlaşılır 400 mesajı verir). (2) Veritabanında exclusion constraint: `EXCLUDE USING gist ("areaId" WITH =, int4range(x, x+w) WITH &&, int4range(y, y+h) WITH &&)`. Yarı açık aralıklar sayesinde kenarı değen masalar çakışmış sayılmaz. `DEFERRABLE INITIALLY DEFERRED`: iki masanın yerini değiştiren kayıt, işlemin ortasında değil sonunda denetlenir. `btree_gist` uzantısı uuid eşitliği için gerekli (güvenilir uzantı, sahip rol kurabiliyor). Elenen: yalnız uygulama kontrolü (iki eşzamanlı kayıt ya da bir hata çakışan plan yazabilirdi).
+
+**Plan bölüm bölüm, tamamı birden kaydedilir** (`PUT /floor/areas/:id/layout`). Listede olmayan masa plandan çıkar ama bölümün listesinde kalır; başka bölümden gelen masa bu bölüme taşınır. Kayıt önce bölüm satırını `FOR UPDATE` ile kilitler: aynı bölümü aynı anda kaydeden iki kişi sırayla çalışır ve çakışma kontrolü her zaman son durumu görür. Elenen: masa başına tek tek konum güncellemesi (sürükleme sırasında ara durumlar çakışabilir, istek sayısı artar).
+
+**"Masa kullanımda" kontrolü tersine çevrilmiş bağımlılıkla.** Açık adisyonu olan masa arşivlenemez, ama `floor` `Check` tablosunu okuyamaz (modül sınırı) ve `ordering`'i içe aktaramaz (`ordering` zaten `floor`'a bağlı; döngü olurdu). Çözüm: `floor` bir `TableUsage` kayıt noktası sunar; `ordering` açılışta (`onModuleInit`) kendi kontrolünü kaydeder ve kontrol arşivleme işleminin içinde çalışır. Elenen: `forwardRef` ile döngüsel modül (sınırı bulanıklaştırır) ve olayla haber verme (arşivlemeyi önceden reddedemez).
+
+**QR kodları plan cevabında yok.** `GET /floor` her personele açık (garson uygulaması planı kullanacak), kodlar ayrı uçta (`GET /floor/codes`) ve yalnızca `FLOOR_EDITORS` (OWNER, MANAGER) için, çünkü kodu bilen o masadan sipariş verebilir. `POST /floor/tables/:id/code` kodu yeniler; eski QR hemen çalışmaz olur.
