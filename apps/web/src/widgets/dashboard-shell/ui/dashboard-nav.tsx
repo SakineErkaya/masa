@@ -2,7 +2,7 @@
 
 import type { Role } from "@repo/shared/auth";
 import { canTakePayments } from "@repo/shared/billing";
-import { BanknoteIcon, BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
+import { ArmchairIcon, BanknoteIcon, BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 const allLinks: { href: string; label: string; icon: typeof LayoutDashboardIcon; canSee?: (role: Role) => boolean }[] = [
   { href: "/dashboard", label: "Panel", icon: LayoutDashboardIcon },
   { href: "/dashboard/orders", label: "Siparişler", icon: ReceiptTextIcon },
+  { href: "/dashboard/floor", label: "Salon planı", icon: ArmchairIcon },
   { href: "/dashboard/billing", label: "Kasa", icon: BanknoteIcon, canSee: canTakePayments },
   { href: "/dashboard/menu", label: "Menü", icon: BookOpenIcon },
 ];

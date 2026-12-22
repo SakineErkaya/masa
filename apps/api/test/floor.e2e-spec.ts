@@ -53,9 +53,11 @@ describe("/api/floor", () => {
     expect(await floor()).toEqual({ areas: [{ id: salon.id, name: "Salon" }], tables: [table] });
 
     // The code is not in the plan; editors get it separately, for printing
-    const { codes } = (await http().get("/api/floor/codes").set("Cookie", cookie).expect(200)).body as {
+    const { slug, codes } = (await http().get("/api/floor/codes").set("Cookie", cookie).expect(200)).body as {
+      slug: string;
       codes: { id: string; code: string }[];
     };
+    expect(slug).toBe(owner.restaurant.slug);
     expect(codes).toEqual([{ id: table.id, code: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/) }]);
   });
 
