@@ -116,6 +116,7 @@ describe("ordering", () => {
               name: "Mercimek",
               quantity: 2,
               choices: [],
+              note: null,
               unitPriceKurus: 14_000,
               isCancelled: false,
             },
@@ -205,6 +206,28 @@ describe("ordering", () => {
       await phone.order().expect(200);
       await db.menuItem.update({ where: { id: soupId }, data: { priceKurus: 99_000, name: "Yeni ad" } });
       expect((await phone.state()).orders[0]).toMatchObject({ totalKurus: 14_000, items: [{ name: "Mercimek" }] });
+    });
+
+    it("takes a note per line to the staff and the kitchen, tidied up", async () => {
+      const phone = await newPhone();
+      const send = (lines: object[]) =>
+        http()
+          .post(`${base}/orders`)
+          .set("Cookie", phone.cookie)
+          .set("Idempotency-Key", randomUUID())
+          .send({ lines, expectedTotalKurus: 28_000 });
+      await send([{ itemId: soupId, modifierIds: [], quantity: 1, note: "x".repeat(141) }]).expect(400);
+      const sent = await send([
+        { itemId: soupId, modifierIds: [], quantity: 1, note: "  limonsuz\n lütfen " },
+        { itemId: soupId, modifierIds: [], quantity: 1, note: "   " },
+      ]).expect(200);
+      expect((sent.body as GuestTableState).orders[0]?.items.map((item) => item.note)).toEqual(["limonsuz lütfen", null]);
+
+      const waiting = await staffList();
+      expect(waiting.orders[0]?.items.map((item) => item.note)).toEqual(["limonsuz lütfen", null]);
+      await staffPost(`orders/${waiting.orders[0]?.id}/accept`).expect(204);
+      const { tickets } = await kitchenList(await memberCookie("KITCHEN"));
+      expect(tickets[0]?.items.map((item) => item.note)).toEqual(["limonsuz lütfen", null]);
     });
   });
 
@@ -512,6 +535,7 @@ describe("ordering", () => {
             name: "Mercimek",
             quantity: 1,
             choices: [],
+            note: null,
             station: "HOT",
             status: "NEW",
             readyAt: null,

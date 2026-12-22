@@ -515,6 +515,8 @@ model OrderItem {
   quantity       Int
   // [{ id, name, priceDeltaKurus }]: written once and always read with the line
   modifiers      Json            @default("[]")
+  // The guest's word for the kitchen ("soğansız"); never changes the price
+  note           String?         @db.VarChar(140)
   status         OrderItemStatus @default(NEW)
   position       Int
   // Set when the item becomes READY (cleared if that is taken back) and SERVED

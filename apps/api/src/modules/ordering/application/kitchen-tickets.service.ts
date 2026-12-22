@@ -29,6 +29,7 @@ export class KitchenTicketsService {
             name: true,
             quantity: true,
             modifiers: true,
+            note: true,
             station: true,
             status: true,
             readyAt: true,

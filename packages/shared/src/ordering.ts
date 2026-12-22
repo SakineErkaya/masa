@@ -4,6 +4,8 @@ import { stationSchema, vatRateSchema } from "./menu.js";
 
 export const MAX_LINE_QUANTITY = 20;
 export const MAX_ORDER_LINES = 30;
+// "Soğansız", "sos ayrı": a word for the kitchen, not a letter
+export const MAX_NOTE_LENGTH = 140;
 
 // --- Guest requests ---
 
@@ -15,6 +17,8 @@ export const placeOrderSchema = z.object({
         itemId: z.uuid(),
         modifierIds: z.array(z.uuid()).max(50),
         quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+        // Free text for the kitchen; the server tidies it (spaces, line breaks) and drops it if empty
+        note: z.string().max(MAX_NOTE_LENGTH).optional(),
       }),
     )
     .min(1)
@@ -45,6 +49,7 @@ const orderItemSchema = z.object({
   name: z.string(),
   quantity: z.number().int(),
   choices: z.array(z.string()),
+  note: z.string().nullable(),
   unitPriceKurus: z.number().int(),
   isCancelled: z.boolean(),
 });
@@ -169,6 +174,7 @@ export const kitchenItemSchema = z.object({
   name: z.string(),
   quantity: z.number().int(),
   choices: z.array(z.string()),
+  note: z.string().nullable(),
   station: stationSchema,
   status: itemStatusSchema,
   readyAt: z.iso.datetime().nullable(),

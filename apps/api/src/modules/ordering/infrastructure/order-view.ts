@@ -20,6 +20,7 @@ export const orderFields = {
       vatRate: true,
       station: true,
       modifiers: true,
+      note: true,
       status: true,
     },
   },
