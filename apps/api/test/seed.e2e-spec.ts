@@ -55,7 +55,8 @@ describe("demo seed", () => {
     const photoCount = Object.keys(DEMO_PHOTOS).length;
     expect(await prisma.menuItem.count({ where: { imageKey: { not: null } } })).toBe(photoCount);
     expect(storage.files.size).toBe(photoCount * 2);
-  });
+    // Two seed runs: five password hashes each, and two months of tables the first time
+  }, 30_000);
 
   it("fills two months of closed tables once, and the dashboard reads them", async () => {
     const checks = await prisma.check.count({ where: { status: "CLOSED" } });
@@ -78,8 +79,8 @@ describe("demo seed", () => {
     expect(report.topItems).toHaveLength(5);
     expect(report.paymentMethods.map((method) => method.method).sort()).toEqual(["CARD", "CASH"]);
     expect(report.prepTime.medianMinutes).toBeGreaterThan(0);
-    // Seeding hashes five passwords and writes two months of tables
-  }, 30_000);
+    // Logging in hashes a password; the report reads two months of tables
+  }, 15_000);
 
   it("fills a day that only has a table closed by hand", async () => {
     const restaurant = await prisma.restaurant.findUniqueOrThrow({ where: { slug: "demo" } });
