@@ -62,9 +62,36 @@ describe("apiFetch session renewal", () => {
     fakeServer({
       "/api/menu": () => json(401, { message: "Unauthorized" }),
       "/api/auth/refresh": () => json(401, {}),
+      "/api/auth/device/refresh": () => json(401, {}),
     });
     await expect(apiFetch("/menu", okSchema)).rejects.toMatchObject({ status: 401 });
     expect(assign).toHaveBeenCalledWith("/login?next=%2Fdashboard%2Fmenu%3Ftab%3D1");
+  });
+
+  it("renews a kitchen tablet when there is no person's session", async () => {
+    const server = fakeServer({
+      "/api/kitchen/tickets": (call) => (call === 1 ? json(401, {}) : json(200, { ok: true })),
+      "/api/auth/refresh": () => json(401, {}),
+      "/api/auth/device/refresh": () => json(200, {}),
+    });
+    await expect(apiFetch("/kitchen/tickets", okSchema)).resolves.toEqual({ ok: true });
+    expect(server.calls).toEqual([
+      "/api/kitchen/tickets",
+      "/api/auth/refresh",
+      "/api/auth/device/refresh",
+      "/api/kitchen/tickets",
+    ]);
+  });
+
+  it("sends a kitchen screen to pairing when neither session renews", async () => {
+    vi.stubGlobal("window", { location: { pathname: "/kitchen", search: "?ekran=bar", assign } });
+    fakeServer({
+      "/api/kitchen/tickets": () => json(401, {}),
+      "/api/auth/refresh": () => json(401, {}),
+      "/api/auth/device/refresh": () => json(401, {}),
+    });
+    await expect(apiFetch("/kitchen/tickets", okSchema)).rejects.toMatchObject({ status: 401 });
+    expect(assign).toHaveBeenCalledWith("/kitchen/bagla?next=%2Fkitchen%3Fekran%3Dbar");
   });
 
   it("doesn't try to renew on login: a 401 there means wrong credentials", async () => {

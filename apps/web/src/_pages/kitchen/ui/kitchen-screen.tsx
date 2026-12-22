@@ -13,6 +13,7 @@ import { useService } from "../model/use-service";
 import { AllDayRail } from "./all-day-rail";
 import { KitchenBoard } from "./kitchen-board";
 import { SoldOutSheet } from "./sold-out-sheet";
+import { UnpairButton } from "./unpair-button";
 
 const screenLabel = (screen: Screen) => (screen === "PASS" ? "Pas" : stationLabel[screen]);
 // In the address as words a cook can type: /kitchen?ekran=sicak
@@ -27,9 +28,10 @@ function savedScreen(): Screen | null {
   return byParam ?? SCREENS.find((screen) => screen === stored) ?? null;
 }
 
-type Props = { initial: KitchenTickets; role: Role; restaurantName: string };
+// `device`: set when a paired tablet opened the screen, not a person
+type Props = { initial: KitchenTickets; role: Role; restaurantName: string; device: { name: string } | null };
 
-export function KitchenScreen({ initial, role, restaurantName }: Props) {
+export function KitchenScreen({ initial, role, restaurantName, device }: Props) {
   const kitchen = useKitchen(initial);
   const service = useService();
   const [screen, setScreen] = useState<Screen>("HOT");
@@ -206,6 +208,7 @@ export function KitchenScreen({ initial, role, restaurantName }: Props) {
             >
               Başlat
             </button>
+            {device && <UnpairButton name={device.name} />}
           </div>
         </div>
       )}

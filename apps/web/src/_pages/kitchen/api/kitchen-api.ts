@@ -14,4 +14,6 @@ export const kitchenApi = {
       ...jsonBody({ isAvailable }),
       method: "PUT",
     }),
+  // A paired tablet only: ends its pairing and clears its cookies
+  unpair: () => apiFetch("/auth/device/logout", z.undefined(), { method: "POST" }),
 };

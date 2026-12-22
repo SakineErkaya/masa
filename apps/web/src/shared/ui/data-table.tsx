@@ -27,7 +27,8 @@ type DataTableProps<T> = {
   openKey?: string;
   empty: ReactNode;
   search: { value: string; onChange: (value: string) => void; placeholder: string };
-  filters: { content: ReactNode; activeCount: number; onClear: () => void };
+  // Left out where there is nothing to filter by (a short list): no button, no panel
+  filters?: { content: ReactNode; activeCount: number; onClear: () => void };
   // Sits between the toolbar and the rows (category tabs on the menu page)
   tabs?: ReactNode;
 };
@@ -77,28 +78,30 @@ export function DataTable<T>(props: DataTableProps<T>) {
       {/* Rises from the table's top edge and covers the stat cards, so the rows below never move.
           This outer box only clips the movement (its padding leaves room for the shadow);
           inert keeps the closed filters out of the tab order. */}
-      <div
-        id={filterId}
-        ref={filterRef}
-        inert={!filtersOpen}
-        className="pointer-events-none absolute -inset-x-4 bottom-full z-20 scroll-mt-14 overflow-hidden px-[calc(1rem-1px)] pt-6"
-      >
+      {filters && (
         <div
-          className={`rounded-t-xl border border-b-0 bg-muted p-4 shadow-[0_-6px_20px] shadow-foreground/10 motion-safe:transition-[translate,visibility] motion-safe:duration-300 motion-safe:ease-out ${filtersOpen ? "pointer-events-auto translate-y-0" : "invisible translate-y-full"}`}
+          id={filterId}
+          ref={filterRef}
+          inert={!filtersOpen}
+          className="pointer-events-none absolute -inset-x-4 bottom-full z-20 scroll-mt-14 overflow-hidden px-[calc(1rem-1px)] pt-6"
         >
-          <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-            {filters.content}
-            <div className="ml-auto flex gap-1">
-              <Button variant="ghost" onClick={filters.onClear} disabled={filters.activeCount === 0}>
-                Temizle
-              </Button>
-              <Button variant="outline" onClick={() => setFiltersOpen(false)}>
-                Kapat
-              </Button>
+          <div
+            className={`rounded-t-xl border border-b-0 bg-muted p-4 shadow-[0_-6px_20px] shadow-foreground/10 motion-safe:transition-[translate,visibility] motion-safe:duration-300 motion-safe:ease-out ${filtersOpen ? "pointer-events-auto translate-y-0" : "invisible translate-y-full"}`}
+          >
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+              {filters.content}
+              <div className="ml-auto flex gap-1">
+                <Button variant="ghost" onClick={filters.onClear} disabled={filters.activeCount === 0}>
+                  Temizle
+                </Button>
+                <Button variant="outline" onClick={() => setFiltersOpen(false)}>
+                  Kapat
+                </Button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div className="flex items-center gap-2 p-3">
         <div className="relative max-w-sm flex-1">
@@ -112,16 +115,18 @@ export function DataTable<T>(props: DataTableProps<T>) {
             className="pl-8"
           />
         </div>
-        <Button
-          variant="outline"
-          aria-expanded={filtersOpen}
-          aria-controls={filterId}
-          onClick={toggleFilters}
-          className="ml-auto"
-        >
-          <SlidersHorizontalIcon aria-hidden />
-          Filtre{filters.activeCount > 0 && ` (${filters.activeCount})`}
-        </Button>
+        {filters && (
+          <Button
+            variant="outline"
+            aria-expanded={filtersOpen}
+            aria-controls={filterId}
+            onClick={toggleFilters}
+            className="ml-auto"
+          >
+            <SlidersHorizontalIcon aria-hidden />
+            Filtre{filters.activeCount > 0 && ` (${filters.activeCount})`}
+          </Button>
+        )}
       </div>
 
       {tabs}

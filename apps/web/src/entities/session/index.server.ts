@@ -1,1 +1,1 @@
-export { getSession, requireSession } from "./api/get-session";
+export { getDeviceSession, getSession, requireKitchenSession, requireSession } from "./api/get-session";
