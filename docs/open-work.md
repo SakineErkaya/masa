@@ -36,7 +36,10 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Nabız her sunucuda yalnızca o sunucuya bağlı restoranlar için çalışır (birden fazla sunucuda doğru davranış); nabız testi metodu doğrudan çağırır, 30 saniyelik zamanlayıcı denenmez.
 
 ## Masalar
-- [ ] Salon planında düzenleme henüz yok (ikinci PR): "Düzenle", sürükleme, dokunup yerleştirme, hazır boyutlar, bölüm/masa ekleme ve düzenleme, kod yenileme düğmesi. Şimdilik plan yalnızca canlı durumu gösterir ve QR yazdırır.
+- [ ] Plan düzenlemede aynı anda iki kişi düzenlerse son kaydeden kazanır (sürüm denetimi yok); öbürünün ekranı canlı yenilemeye kadar eskiyi gösterir.
+- [ ] Plansız bir masada hazır boyutlar kapalı: boyut yalnızca plan kaydında tutuluyor, masa önce plana konmalı.
+- [ ] Telefonda plan hücreleri ~14 px; dokunarak yerleştirme çalışıyor ama sandalyeler de masaya sayıldığından boş yer seçmek zor olabilir. Telefonda büyütme (zoom) ya da bölümü dikey gösterme düşünülebilir.
+- [ ] Düzenlemede masaların liste sırası ve yeni masanın adı (`Masa N`) dışında toplu ekleme yok.
 - [ ] QR kartındaki adres isteğin `Host` başlığından kuruluyor (web'in dış adresi için ayrı bir ayar yok). Canlıda Vercel alan adıyla doğru adres çıktığı ve kartın gerçek telefonla okunduğu denenecek.
 - [ ] QR kartı sade (restoran adı, masa adı, QR, tek cümle); logo ve kart tasarımı seçeneği yok.
 - [ ] Salon planı canlı olayla yenileniyor, ama her olayda üç uç (`/floor`, `/orders`, `/bills`) yeniden okunuyor. Büyük restoranda tek bir özet ucu düşünülebilir.

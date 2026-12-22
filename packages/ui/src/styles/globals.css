@@ -92,6 +92,8 @@
   --animate-line-arrive: line-arrive 1.4s ease-out;
   --animate-drop: drop 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pop: pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  /* Floor plan: a table dropped where it can't stand goes back with a shake */
+  --animate-shake: shake 360ms ease;
 
   @keyframes line-arrive {
     from {
@@ -104,6 +106,15 @@
       transform: translateY(10px);
     }
   }
+  @keyframes shake {
+    25% {
+      translate: -5px 0;
+    }
+    75% {
+      translate: 5px 0;
+    }
+  }
+
   @keyframes pop {
     from {
       opacity: 0;
