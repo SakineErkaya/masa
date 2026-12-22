@@ -2,7 +2,8 @@
 
 import type { Role } from "@repo/shared/auth";
 import { canTakePayments } from "@repo/shared/billing";
-import { ArmchairIcon, BanknoteIcon, BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon } from "lucide-react";
+import { canManageDevices } from "@repo/shared/device";
+import { ArmchairIcon, BanknoteIcon, BookOpenIcon, LayoutDashboardIcon, ReceiptTextIcon, TabletIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -14,6 +15,7 @@ const allLinks: { href: string; label: string; icon: typeof LayoutDashboardIcon;
   { href: "/dashboard/floor", label: "Salon planı", icon: ArmchairIcon },
   { href: "/dashboard/billing", label: "Kasa", icon: BanknoteIcon, canSee: canTakePayments },
   { href: "/dashboard/menu", label: "Menü", icon: BookOpenIcon },
+  { href: "/dashboard/devices", label: "Tabletler", icon: TabletIcon, canSee: canManageDevices },
 ];
 
 // All rows have the same height, so the highlight slides by whole rows (--i) and nothing is measured.

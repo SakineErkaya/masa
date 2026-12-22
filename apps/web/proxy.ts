@@ -10,6 +10,8 @@ export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.next({ request: { headers: withVisitorHeaders(request.headers) } });
   }
+  // Where a kitchen tablet pairs itself: it has no session yet, by definition
+  if (request.nextUrl.pathname === "/kitchen/bagla") return NextResponse.next();
   if (request.cookies.has(AUTH_COOKIES.access)) return NextResponse.next();
 
   const renew = new URL("/api/auth/renew", request.url);

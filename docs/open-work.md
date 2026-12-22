@@ -50,7 +50,13 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Izgara boyutu (24 × 16) sabit ve iki yerde (paylaşılan sabitler ve migration'daki CHECK); büyük salonlar için restoran ayarı gerekebilir.
 
 ## Mutfak
-- [ ] Tablete PIN ile giriş (mutfak ekranı şimdilik `kitchen@` hesabıyla açılıyor).
+- [ ] Tablet bağlama gerçek tablette (özellikle iPad Safari) denenmedi; `inputMode="numeric"` klavyesi ve kodun otomatik gönderilmesi orada da bakılacak.
+- [ ] "Son görülme" yalnızca tablet oturumunu yenilerken (ekran açıkken yaklaşık 15 dakikada bir) güncelleniyor; "Şimdi açık" bu yüzden 20 dakikalık bir aralık.
+- [ ] Panelde kod beklenirken liste 3 saniyede bir okunuyor (bağlanma olayı yok); kod ekranda kaldıkça sürer, en fazla 10 dakika.
+- [ ] Panelden iptal edilen tabletin elindeki erişim token'ı en fazla 15 dakika daha mutfak uçlarına girebilir (sayfa açılışı ve yenileme hemen reddedilir). Gerekirse cihaz uçlarında her istekte `revokedAt` denetlenir.
+- [ ] Cihaz anahtarı dönüyor ama çalınmış anahtarın yeniden kullanımı fark edilmiyor (kullanıcı oturumundaki "aile" yöntemi yok): eski anahtar yalnızca reddedilir.
+- [ ] Kod tahminine karşı yalnızca IP başına sınır var (dakikada 10); çok sayıda IP'den deneme için genel bir sınır yok. 10⁸ olasılığa karşı restoran başına en fazla 5 açık kod ve 10 dakikalık ömür riski küçük tutuyor.
+- [ ] Cihaz yalnızca Mutfak rolünde; garson tableti ya da kasa cihazı için rol seçimi yok.
 - [ ] "Tükendi" değişince olay yazılmıyor: açık misafir menüleri ve panel eski bilgiyi sayfa yenilenene kadar gösterir (sipariş gönderirken sunucu yine reddeder).
 - [ ] Bölümler sabit üç tane (`Station`: Sıcak, Soğuk, Bar); restoranın kendi bölümlerini tanımlaması yok.
 - [ ] Sarı ve kırmızı süre eşikleri prototipte sabit; restoran ayarı olmalı mı, ürünün hazırlık süresine mi bağlanmalı, karar verilmedi.
