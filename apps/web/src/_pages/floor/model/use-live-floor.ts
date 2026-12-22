@@ -3,7 +3,7 @@
 import type { Bills } from "@repo/shared/billing";
 import type { Floor } from "@repo/shared/floor";
 import type { StaffOrders } from "@repo/shared/ordering";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { coalesce } from "@/shared/lib";
 import { staffLive, useLiveUpdates } from "@/shared/realtime";
 import { floorApi } from "../api/floor-api";
@@ -21,16 +21,20 @@ export type LiveFloorData = { floor: Floor; service: StaffOrders; bills: Bills["
 export function useLiveFloor(initial: LiveFloorData, withBills: boolean) {
   const [data, setData] = useState(initial);
   const [isStale, setIsStale] = useState(false);
+  // Goes up with every change made on this screen: a refresh that was already on its way
+  // keeps its orders and bills, but its plan is older than what the screen shows
+  const edits = useRef(0);
 
   const [refresh] = useState(() =>
     coalesce(async () => {
+      const before = edits.current;
       try {
         const [floor, service, bills] = await Promise.all([
           floorApi.floor(),
           floorApi.orders(),
           withBills ? floorApi.bills().then(({ bills }) => bills) : Promise.resolve(null),
         ]);
-        setData({ floor, service, bills });
+        setData((current) => ({ floor: before === edits.current ? floor : current.floor, service, bills }));
         setIsStale(false);
       } catch {
         setIsStale(true);
@@ -63,5 +67,11 @@ export function useLiveFloor(initial: LiveFloorData, withBills: boolean) {
   );
   const counts = useMemo(() => floorCounts(data.floor.tables, statuses), [data, statuses]);
 
-  return { ...data, statuses, counts, isStale };
+  // The editor's way in: its change shows at once, before the server has answered
+  const changeFloor = (update: (floor: Floor) => Floor) => {
+    edits.current++;
+    setData((current) => ({ ...current, floor: update(current.floor) }));
+  };
+
+  return { ...data, statuses, counts, isStale, changeFloor };
 }

@@ -268,3 +268,15 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **QR baskısı ayrı bir sayfa** (`/dashboard/floor/qr?bolum=…|masa=…`), sunucuda çizilir. QR `uqr` ile (bağımlılığı yok, MIT) `boolean[][]` olarak üretilip tek bir SVG yolu olarak çizilir; HTML enjekte edilmez. Hata düzeltme M (%15): çizilmiş ya da lekelenmiş kartta da okunur. Yazdırırken panel kabuğu `print:hidden` ile gizlenir. Elenen: `qrcode` paketi (daha büyük, bağımlılıklı), PDF paketi (tarayıcının yazdırması A4 için yetiyor), istemcide pencere içinde baskı (kabukla birlikte basılırdı). Kart adresi `/m/<slug>/<kod>`; slug için `GET /floor/codes` cevabına `slug` eklendi, sitenin dış adresi isteğin `Host` başlığından alınır.
 
 **Telefonda süre etiketleri gizli:** plan dar olunca (container query, 576 px altı) etiketler masa numaralarını örtüyordu; renk durumu söyler, dokununca açılan panel ayrıntıyı.
+
+### Salon planı düzenleme (web)
+
+**Bölümün planı bütün olarak kaydedilir.** Her taşıma, büyütme ya da hazır boyut, o bölümün tüm masalarını `PUT /floor/areas/:id/layout` ile gönderir; çakışma kuralı sunucuda tek yerde (`domain/layout.ts` + veritabanındaki `Table_no_overlap`). Masa başka bölüme ya da raftan plana geçerse iki bölüm de kaydedilir. Elenen: masa başına `PATCH x/y` (iki masa yer değiştirirken arada çakışan bir an olur, ara durum reddedilirdi).
+
+**Önce ekranda, sonra sunucuda (iyimser).** Değişiklik hemen uygulanır, kayıtlar tek sıralı kuyrukta gider; hata olursa mesaj çıkar ve plan sunucudan yeniden okunur. Kayıt sürerken gelen canlı yenileme eski planı geri getirmesin diye `useLiveFloor` düzenleme sayacı tutar; sayaç değiştiyse yenilemenin cevabı atılır. Aynı anda iki kişi düzenlerse son kaydeden kazanır (bilinen sınır, açık işlerde).
+
+**Geri al, değişiklikten önceki masaların kopyasıdır.** Geri almak aynı kayıt yolunu ters yönde çalıştırır (yeni bir değişiklik gibi). Yalnızca yer, boyut, şekil, kişi ve ad geri alınır; masa/bölüm ekleme, kaldırma ve kod yenileme geri alınmaz, bunlar sunucunun cevabıyla gösterilir. Geri alınamayanlar iki adımlı onay ister (kod yenilemede "eski QR çalışmaz olur").
+
+**Fare sürükler, parmak dokunur.** Fare ve kalemle sürükleme ve köşe tutamacı; dokunmatikte sürükleme yok (sayfa kaydırmayla çakışırdı), masaya sonra boş yere dokunulur, dolu yere dokununca en yakın boş yere gider (`nearestFit`). Ok tuşları seçili masayı bir hücre taşır. Bırakılamayan yerde masa titreyip geri döner.
+
+**`buttonVariants` sınıfları birleştirir.** Düğme gibi görünen bağlantılarda (`Link`) ana sınıftaki `border-transparent` ile türün çerçevesi birlikte kalıyordu ve çerçeve görünmüyordu; `buttonVariants` artık `cn` ile birleştirilmiş sınıf döner (Button'ın kendisi gibi).

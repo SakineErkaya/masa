@@ -1,5 +1,5 @@
 import { GRID_COLUMNS, GRID_ROWS, type FloorTable as Table } from "@repo/shared/floor";
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { chairsOf, type Chair } from "../model/chairs";
 import { shortMinutes, type TableStatus } from "../model/table-status";
 
@@ -69,27 +69,48 @@ export function describeStatus(status: TableStatus): string {
   }
 }
 
-// A table seen from above, with one chair per seat, placed on the plan's grid
+// A table seen from above, with one chair per seat, placed on the plan's grid.
+// While editing, statuses step aside: the selected table is the only colored one.
 export function FloorTable({
   table,
   status,
   selected,
   onSelect,
+  editing = false,
+  className = "",
+  onPointerDown,
+  onKeyDown,
+  children,
 }: {
   table: Table & { x: number; y: number };
   status: TableStatus;
   selected: boolean;
   onSelect: () => void;
+  editing?: boolean;
+  className?: string;
+  // Dragging and arrow keys, while editing
+  onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  // The resize handle, while editing
+  children?: ReactNode;
 }) {
-  const tag = tagOf(status);
+  const tag = editing ? null : tagOf(status);
+  const look = editing
+    ? selected
+      ? "border-primary bg-primary text-primary-foreground"
+      : surface.free
+    : `${surface[status.kind]} ${selected ? "outline-3 outline-offset-2 outline-primary" : "outline-transparent"}`;
   const label = table.name.replace(/^Masa /, "");
   return (
     <button
       type="button"
       onClick={onSelect}
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
       aria-pressed={selected}
       aria-label={`${table.name}, ${table.seats} kişilik: ${describeStatus(status)}`}
-      className="group absolute rounded-lg outline-none [--cell:calc(100cqw/24)] focus-visible:ring-3 focus-visible:ring-ring/50"
+      data-table-id={table.id}
+      className={`group absolute rounded-lg outline-none [--cell:calc(100cqw/24)] focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:transition-[left,top,width,height] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] ${className}`}
       style={{
         left: `${(table.x / GRID_COLUMNS) * 100}%`,
         top: `${(table.y / GRID_ROWS) * 100}%`,
@@ -97,13 +118,19 @@ export function FloorTable({
         height: `${(table.h / GRID_ROWS) * 100}%`,
       }}
     >
+      {/* Keyed by seats and shape: a new count brings the chairs in again, one after another */}
       {chairsOf(table).map((chair, i) => (
-        <i key={i} aria-hidden className="absolute rounded-full bg-border" style={chairStyle(chair)} />
+        <i key={`${table.seats}-${table.shape}-${i}`} aria-hidden className="absolute" style={chairStyle(chair)}>
+          <i
+            className={`block size-full rounded-full motion-safe:animate-pop ${editing && selected ? "bg-primary/40" : "bg-border"}`}
+            style={{ animationDelay: `${i * 35}ms` }}
+          />
+        </i>
       ))}
       <span
         className={`absolute inset-[calc(var(--cell)*0.3)] grid place-content-center border-[1.5px] transition-[outline-color,background-color] group-hover:border-primary ${
           table.shape === "ROUND" ? "rounded-full" : "rounded-md"
-        } ${surface[status.kind]} ${selected ? "outline-3 outline-offset-2 outline-primary" : "outline-transparent"}`}
+        } ${look}`}
       >
         <b className="text-[calc(var(--cell)*0.62)] leading-none font-semibold tabular-nums">{label}</b>
       </span>
@@ -115,6 +142,7 @@ export function FloorTable({
           {tag.text}
         </em>
       )}
+      {children}
     </button>
   );
 }

@@ -2,6 +2,7 @@ import type { FloorTable } from "@repo/shared/floor";
 import type { StaffOrder } from "@repo/shared/ordering";
 import { describe, expect, it } from "vitest";
 import { chairsOf } from "./chairs";
+import { boxAround, fits, layoutOf, nearestFit } from "./placement";
 import { floorCounts, shortMinutes, tableStatuses } from "./table-status";
 
 describe("chairsOf", () => {
@@ -101,5 +102,47 @@ describe("shortMinutes", () => {
     [7507, "5 gün"],
   ])("%i → %s", (minutes, text) => {
     expect(shortMinutes(minutes)).toBe(text);
+  });
+});
+
+const at = (id: string, x: number, y: number, w = 2, h = 2, areaId = "salon"): FloorTable => ({
+  ...table(id),
+  areaId,
+  x,
+  y,
+  w,
+  h,
+});
+
+describe("placement", () => {
+  const others = [at("a", 0, 0), at("b", 4, 0), { ...table("off"), x: null, y: null }];
+
+  it("lets tables touch but not overlap, and keeps them on the grid", () => {
+    expect(fits("new", { x: 2, y: 0, w: 2, h: 2 }, others)).toBe(true);
+    expect(fits("new", { x: 1, y: 1, w: 2, h: 2 }, others)).toBe(false);
+    // A table may stay where it is: it doesn't collide with itself
+    expect(fits("a", { x: 0, y: 0, w: 2, h: 2 }, others)).toBe(true);
+    expect(fits("new", { x: 23, y: 0, w: 2, h: 2 }, others)).toBe(false);
+    expect(fits("new", { x: 10, y: 10, w: 7, h: 2 }, others)).toBe(false);
+  });
+
+  it("finds the nearest free spot for a tap on a taken cell", () => {
+    expect(nearestFit("new", { x: 0, y: 0, w: 2, h: 2 }, others)).toEqual({ x: 2, y: 0, w: 2, h: 2 });
+    expect(nearestFit("new", { x: 30, y: 30, w: 2, h: 2 }, others)).toEqual({ x: 22, y: 14, w: 2, h: 2 });
+    const full = Array.from({ length: 12 * 8 }, (_, i) => at(`t${i}`, (i % 12) * 2, Math.floor(i / 12) * 2));
+    expect(nearestFit("new", { x: 0, y: 0, w: 2, h: 2 }, full)).toBeNull();
+  });
+
+  it("centres a tapped table on the cell and keeps it on the grid", () => {
+    expect(boxAround({ x: 10, y: 5 }, { w: 4, h: 2 })).toEqual({ x: 8, y: 4, w: 4, h: 2 });
+    expect(boxAround({ x: 0, y: 15 }, { w: 2, h: 2 })).toEqual({ x: 0, y: 14, w: 2, h: 2 });
+    // A whole table as the size: its own x and y (null when off the plan) must not win
+    const offPlan: FloorTable = { ...at("t", 0, 0), x: null, y: null };
+    expect(boxAround({ x: 10, y: 5 }, offPlan)).toEqual({ x: 9, y: 4, w: 2, h: 2 });
+  });
+
+  it("sends only the placed tables of the area", () => {
+    const tables = [at("a", 0, 0), at("g", 5, 5, 2, 2, "garden"), { ...table("off"), x: null, y: null }];
+    expect(layoutOf(tables, "salon")).toEqual([{ id: "a", x: 0, y: 0, w: 2, h: 2, shape: "RECT" }]);
   });
 });
