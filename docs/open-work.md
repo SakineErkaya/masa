@@ -77,7 +77,10 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 ## Kalite ve diğer
 - [ ] Misafir menüsü için otomatik tarayıcı testleri (Playwright).
 - [ ] Modül sınırını denetleyen lint kuralı (bir modül başka modülün tablosunu okumasın).
-- [ ] Panelde ciro grafikleri örnek veriyle; gerçek siparişlere bağlanacak.
+- [ ] Raporda tarih aralığı seçimi, CSV dışa aktarma ve gün dönümü saati yok (gece yarısından sonra kapanan masa ertesi güne yazılır; barlar için "gün 05:00'te biter" ayarı gerekebilir).
+- [ ] Rapor sorguları her açılışta hesaplanıyor; çok büyük restoranda yavaşlarsa `reporting` içinde özet tabloya geçilecek. `Check(restaurantId, status, closedAt)` için ayrı indeks şimdilik yok.
+- [ ] Demo verisinde geçmiş satış yok: panelin grafikleri yalnızca denemede kapanan masaları gösteriyor.
+- [ ] Panelde koyu tema yok; açılırsa grafik renkleri (`pay-card`, `pay-cash`) koyu yüzeyde doğrulayıcıdan geçirilmeli (şu anki koyu değerler açıklık ve doygunluk eşiğine takılıyor).
 - [ ] Yanlış restoran adresi doğru ekranı gösteriyor ama HTTP 200 dönüyor (bilerek; gerekirse değiştirilecek).
 - [ ] E-posta doğrulama (isteğe bağlı).
 - [ ] Yerelde `pnpm dev` açıkken `packages/shared`'a yeni bir dışa aktarım eklenince Nest'in izleme derlemesi onu görmüyor ve hata veriyor; geliştirme sunucusunu yeniden başlatmak çözüyor. Nedeni araştırılmadı.

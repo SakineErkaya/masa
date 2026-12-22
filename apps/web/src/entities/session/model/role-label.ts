@@ -14,7 +14,5 @@ export function canEditMenu(role: Role): boolean {
   return role === "OWNER" || role === "MANAGER";
 }
 
-// Revenue is the owner's and the manager's business, not shown to the rest of the staff
-export function canSeeSales(role: Role): boolean {
-  return role === "OWNER" || role === "MANAGER";
-}
+// Revenue is the owner's and the manager's business; the same list the API checks
+export { canSeeSales } from "@repo/shared/reporting";

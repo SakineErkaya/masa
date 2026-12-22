@@ -1,10 +1,6 @@
-// One business day. The reporting module will return this shape; until then sample-sales.ts does.
-export type DailySales = {
-  // Calendar day in the restaurant's time zone, YYYY-MM-DD
-  date: string;
-  revenueKurus: number;
-  checkCount: number;
-};
+import type { DailySales } from "@repo/shared/reporting";
+
+export type { DailySales };
 
 export type Measure = "revenueKurus" | "checkCount";
 
@@ -27,4 +23,25 @@ export function axisTicks(max: number): number[] {
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = Math.max(1, (([1, 2, 5].find((factor) => factor * power >= rough) ?? 10) * power));
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, index) => index * step);
+}
+
+// Kuruş per closed check, rounded; undefined when nothing closed
+export function averageCheck(days: DailySales[]): number | undefined {
+  const checks = total(days, "checkCount");
+  return checks === 0 ? undefined : Math.round(total(days, "revenueKurus") / checks);
+}
+
+// Whole percents that add up to exactly 100 (largest remainder): 33 + 33 + 34, never 99
+export function wholeShares(amounts: readonly number[]): number[] {
+  const sum = amounts.reduce((a, b) => a + b, 0);
+  if (sum === 0) return amounts.map(() => 0);
+  const exact = amounts.map((amount) => (amount / sum) * 100);
+  const shares = exact.map(Math.floor);
+  let left = 100 - shares.reduce((a, b) => a + b, 0);
+  const byRemainder = exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest);
+  for (const { index } of byRemainder) {
+    if (left-- <= 0) break;
+    shares[index] = (shares[index] ?? 0) + 1;
+  }
+  return shares;
 }

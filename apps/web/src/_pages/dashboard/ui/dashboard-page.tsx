@@ -1,4 +1,5 @@
 import { menuSchema } from "@repo/shared/menu";
+import { salesReportSchema } from "@repo/shared/reporting";
 import { formatKurus } from "@repo/shared/money";
 import type { Metadata } from "next";
 import { menuHref, summarizeItems } from "@/entities/menu";
@@ -11,11 +12,15 @@ import { SalesOverview } from "./sales-overview";
 
 export const metadata: Metadata = { title: "Panel" };
 
-// The menu numbers are real. Sales are sample data (labelled on the page) until the ordering module exists.
 // The layout already checks the session, but a layout does not re-run on client navigation,
 // so every page checks it again (cached, no extra request).
 export async function DashboardPage() {
-  const [session, { categories }] = await Promise.all([requireSession(), serverApiFetch("/menu", menuSchema)]);
+  const session = await requireSession();
+  // Sales only for the roles that may see them: the others don't even ask
+  const [{ categories }, report] = await Promise.all([
+    serverApiFetch("/menu", menuSchema),
+    canSeeSales(session.role) ? serverApiFetch("/reports/sales", salesReportSchema) : null,
+  ]);
   const summary = summarizeItems(categories.flatMap((category) => category.items));
 
   return (
@@ -26,7 +31,7 @@ export async function DashboardPage() {
         tips={["Bir karta dokun, menüde ilgili ürünleri gör.", "Bir kategoriye dokun, özeti yanda açılsın."]}
       />
 
-      {canSeeSales(session.role) && <SalesOverview />}
+      {report && <SalesOverview report={report} />}
 
       <h2 className="-mb-3 text-lg font-semibold tracking-tight">Menü</h2>
       <StatCards label="Menü özeti">

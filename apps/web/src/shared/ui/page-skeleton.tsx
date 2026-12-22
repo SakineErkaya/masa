@@ -45,6 +45,15 @@ export function PageSkeleton({
         <>
           <div className="grid gap-3">
             <Skeleton className="my-1 h-5 w-56" />
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {times(4).map((card) => (
+                <div key={card} className="grid content-start gap-1 rounded-xl border bg-card p-4">
+                  <Skeleton className="my-1 h-3 w-20" />
+                  <Skeleton className="my-1 h-6 w-24" />
+                  <Skeleton className="my-0.5 h-3 w-28" />
+                </div>
+              ))}
+            </div>
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
               {["xl:col-span-2", ""].map((span) => (
                 <div key={span} className={`grid gap-5 rounded-xl border bg-card p-4 ${span}`}>
@@ -54,6 +63,17 @@ export function PageSkeleton({
                     <Skeleton className="my-0.5 h-3 w-36" />
                   </div>
                   <Skeleton className="h-54" />
+                </div>
+              ))}
+            </div>
+            {/* Best sellers and payment methods */}
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+              {["xl:col-span-2", ""].map((span) => (
+                <div key={span} className={`grid content-start gap-4 rounded-xl border bg-card p-4 ${span}`}>
+                  <Skeleton className="my-1 h-3 w-40" />
+                  {times(3).map((row) => (
+                    <Skeleton key={row} className="h-8" />
+                  ))}
                 </div>
               ))}
             </div>
