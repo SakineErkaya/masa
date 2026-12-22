@@ -6,6 +6,7 @@ import { CheckLedger } from "./application/check-ledger";
 import { GuestTableService } from "./application/guest-table.service";
 import { KitchenTicketsService } from "./application/kitchen-tickets.service";
 import { PlaceOrderService } from "./application/place-order.service";
+import { SalesQuery } from "./application/sales-query";
 import { StaffOrdersService } from "./application/staff-orders.service";
 import { TableInUseRegistration } from "./application/table-in-use";
 import { WaiterCallsService } from "./application/waiter-calls.service";
@@ -30,7 +31,9 @@ import { WaiterCallsController } from "./presentation/waiter-calls.controller";
     CheckLedger,
     TableInUseRegistration,
     WaiterCallsService,
+    SalesQuery,
   ],
-  exports: [CheckLedger],
+  // CheckLedger for billing; SalesQuery (read-only) for reporting
+  exports: [CheckLedger, SalesQuery],
 })
 export class OrderingModule {}
