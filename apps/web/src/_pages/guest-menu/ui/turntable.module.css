@@ -6,7 +6,7 @@
  */
 .screen {
   /* The plate takes what is left after the header, the text and the dock, so they can't collide */
-  --header: 2.75rem;
+  --header: 3.5rem;
   --text: 14rem;
   --dock: 13rem;
   --size: min(64vw, 19rem, max(6.5rem, 100dvh - var(--header) - var(--text) - var(--dock) - 2.75rem));

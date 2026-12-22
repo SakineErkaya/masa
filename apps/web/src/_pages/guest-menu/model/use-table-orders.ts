@@ -1,11 +1,13 @@
 "use client";
 
-import { orderRefusalSchema, type GuestTableState, type OrderRefusal } from "@repo/shared/ordering";
+import { orderRefusalSchema, type GuestTableState, type OrderRefusal, type WaiterCallReason } from "@repo/shared/ordering";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/shared/api";
 import { coalesce, randomUUID } from "@/shared/lib";
 import { useLiveUpdates } from "@/shared/realtime";
 import {
+  callWaiter,
+  cancelCall,
   fetchTableState,
   getTableTicket,
   joinTable,
@@ -22,7 +24,7 @@ const POLL_LIVE_MS = 30_000;
 const POLL_OFFLINE_MS = 5_000;
 const RETRY_AFTER_MS = 1_000;
 
-const NOWHERE: GuestTableState = { isAdmitted: false, joinCode: null, canJoin: false, orders: [] };
+const NOWHERE: GuestTableState = { isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] };
 
 export type Outcome = { ok: true } | { ok: false; reason: OrderRefusal["reason"] | null; message: string };
 
@@ -50,8 +52,9 @@ export function useTableOrders(slug: string, code: string | null) {
     [slug, code],
   );
 
-  const live = state.orders.some(isLive);
-  // Connected only while an order is on its way: a phone that just looks at the menu needs nothing
+  // Something the staff will answer: an order on its way, or a waiter called to the table
+  const live = state.orders.some(isLive) || state.call !== null;
+  // Connected only while waiting for the staff: a phone that just looks at the menu needs nothing
   const { isLive: isConnected } = useLiveUpdates({
     enabled: live && code !== null,
     getTicket: () => getTableTicket({ slug, code: code ?? "" }),
@@ -68,7 +71,7 @@ export function useTableOrders(slug: string, code: string | null) {
     return () => document.removeEventListener("visibilitychange", refreshIfVisible);
   }, [refresh]);
 
-  // Polling only while an order is on its way. Only sets the pace: a change of pace (connected or
+  // Polling only while waiting for the staff. Only sets the pace: a change of pace (connected or
   // not) asks nothing by itself, the connection reloads on connecting anyway.
   useEffect(() => {
     if (!live) return;
@@ -125,8 +128,10 @@ export function useTableOrders(slug: string, code: string | null) {
   }
 
   const join = (guess: string) => attempt((table) => joinTable(table, guess));
+  const askForWaiter = (reason: WaiterCallReason) => attempt((table) => callWaiter(table, reason));
+  const cancelWaiter = () => attempt(cancelCall);
 
-  return { ...state, refresh, send, join };
+  return { ...state, refresh, send, join, askForWaiter, cancelWaiter };
 }
 
 // Browsers may refuse storage (private mode): then the key lives as long as the page

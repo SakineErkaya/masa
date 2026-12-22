@@ -14,6 +14,7 @@ import { useTableOrders, type Outcome } from "../model/use-table-orders";
 import { useTurntable } from "../model/use-turntable";
 import { itemAt } from "../model/wheel";
 import { ActionBar } from "./action-bar";
+import { CallButtons } from "./call-buttons";
 import { dishSummary } from "./dish-price";
 import { DishSheet } from "./dish-sheet";
 import { ListSheet } from "./list-sheet";
@@ -97,9 +98,12 @@ export function GuestMenu({ slug, restaurantName, tableName, tableCode, categori
 
   return (
     <main ref={screen} className={styles.screen} data-ordered={hasOrders || undefined} style={{ backgroundColor: ground }}>
-      <header className="flex h-11 shrink-0 gap-4 px-5.5 pt-5 text-base leading-6 font-semibold">
-        <h1 className="min-w-0 flex-1 truncate">{restaurantName}</h1>
-        {tableName && <p className="max-w-1/2 shrink-0 truncate">{tableName}</p>}
+      <header className="relative z-10 flex h-14 shrink-0 items-center gap-3 px-5.5 pt-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base leading-5 font-semibold">{restaurantName}</h1>
+          {tableName && <p className="truncate text-sm leading-5 opacity-85">{tableName}</p>}
+        </div>
+        {tableCode && <CallButtons call={table.call} onCall={table.askForWaiter} onCancel={table.cancelWaiter} />}
       </header>
 
       <div className={styles.area}>

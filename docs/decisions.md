@@ -292,3 +292,19 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Fare sürükler, parmak dokunur.** Fare ve kalemle sürükleme ve köşe tutamacı; dokunmatikte sürükleme yok (sayfa kaydırmayla çakışırdı), masaya sonra boş yere dokunulur, dolu yere dokununca en yakın boş yere gider (`nearestFit`). Ok tuşları seçili masayı bir hücre taşır. Bırakılamayan yerde masa titreyip geri döner.
 
 **`buttonVariants` sınıfları birleştirir.** Düğme gibi görünen bağlantılarda (`Link`) ana sınıftaki `border-transparent` ile türün çerçevesi birlikte kalıyordu ve çerçeve görünmüyordu; `buttonVariants` artık `cn` ile birleştirilmiş sınıf döner (Button'ın kendisi gibi).
+
+### Garson çağırma
+
+**İki sebep, tek çağrı.** Misafir "Garson" ya da "Hesap" der (`WaiterCallReason`: `WAITER`, `BILL`). Bir masada aynı anda yalnızca bir açık çağrı olur. Bunu veritabanı sağlar: `resolvedAt IS NULL` koşullu tekil indeks (`WaiterCall_one_open_per_table`) ve tek bir `INSERT ... ON CONFLICT DO UPDATE`. İki telefon aynı anda bassa da ikinci istek ilkini günceller. Hesap isteği garson çağrısını yükseltir, tersi olmaz. Elenen: önce bak sonra ekle (iki istek arasında yarış, çift çağrı), satır kilidi (tek ifade yetiyor).
+
+**Çağrı masanındır, telefonun değil.** Oturumu olan her telefon çağırabilir ve herhangi biri "Vazgeç" diyebilir; masadaki her telefon aynı çağrıyı görür. Henüz onaylanmamış telefon da çağırabilir, çünkü ilk sipariş de onay bekler ve misafir garsona ulaşabilmeli. Oturumu olmayan (yalnızca menüye bakan) telefon çağıramaz ve çağrıyı görmez. Kötüye kullanıma karşı telefon başına dakikada 6, IP başına 120 istek sınırı.
+
+**`ordering` modülünde.** Çağrı masaya ve misafir oturumuna bağlı; ikisi de `ordering`'in. Masa kapanınca (`CheckLedger.close`) açık çağrı aynı işlemde kapanır; ayrı olay yok, `CHECK_CLOSED` ekranları zaten yeniler. Elenen: ayrı `service` modülü (oturuma ulaşmak için `ordering`'in iç servisini dışa açmak gerekirdi).
+
+**"Gittim" iki kez basılabilir.** Kapatma koşullu güncellemedir (`resolvedAt IS NULL`); iki garson aynı anda basarsa çağrı bir kez kapanır, `WAITER_CALL_RESOLVED` bir kez yazılır, ikisi de 204 alır. Kim kapattı `resolvedById`'de; ileride ortalama yanıt süresi raporu için.
+
+**Kim görür:** `WAITER_CALL_HANDLERS` (OWNER, MANAGER, WAITER, CASHIER). Mutfak görmez: mutfak tableti salona çıkmaz.
+
+**Ekranlar.** Misafir: başlığın sağında iki küçük düğme; tek dokunuş çağırır (yanlışlıkla gelen garson, ulaşılamayan garsondan ucuzdur), yerine "Garson çağrıldı · Vazgeç" gelir. Çağrı açıkken başlıkta yalnızca bu durum kalır, restoran adı kesilmesin diye; o sırada hesap istemek ekrandan yapılmaz, gelen garsona söylenir (API yine kabul eder). Çağrı açıkken telefon canlı bağlantıda kalır. Panel: her sayfada başlığın altında turuncu şerit (en uzun bekleyen solda, dakika, "Gittim"), salon planında masanın köşesinde zil, masa özetinde "Gittim". Turuncu panelde zaten "biri ilgilenmeli" demek; yeni renk eklenmedi.
+
+**Tek liste, tek bağlantı.** Çağrılar panel kabuğundaki bir sağlayıcıda (`features/waiter-calls`, `WaiterCallsProvider`) tutulur; şerit ve salon planı aynı listeyi okur. "Gittim" iyimserdir: çağrı hemen kaybolur, sunucu reddederse geri gelir ve mesaj çıkar.
