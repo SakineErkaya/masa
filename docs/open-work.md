@@ -36,7 +36,8 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Nabız her sunucuda yalnızca o sunucuya bağlı restoranlar için çalışır (birden fazla sunucuda doğru davranış); nabız testi metodu doğrudan çağırır, 30 saniyelik zamanlayıcı denenmez.
 
 ## Masalar
-- [ ] Panel arayüzü (web) henüz yok: salon planı editörü, masa ekleme/düzenleme, QR çıktısı (PDF), kod yenileme düğmesi. API hazır (`/floor`).
+- [ ] Panel arayüzü (web) henüz yok: canlı plan + düzenleme (tasarım C, `docs/prototypes/salon`), masa ekleme/düzenleme, QR baskısı, kod yenileme düğmesi. API hazır (`/floor`). Canlı durum için API'de masa başına açık adisyon/bekleyen sipariş özeti gerekecek (`ordering`'den).
+- [ ] QR kodlayıcı paketi seçilmedi (prototipte örnek desen).
 - [ ] Masa arşivlenirken aynı anda o masada adisyon açılırsa (çok kısa bir aralık) adisyon arşivli masada açılmış olur. Tam çözüm: arşivleme ve adisyon açma ikisi de masa satırını kilitlemeli.
 - [ ] Plan değişince olay yazılmıyor; açık ekranlar yenilenene kadar eski planı gösterir.
 - [ ] Masanın bölümü yalnızca plan kaydıyla değişiyor (taşınan masa yerleştirilmiş olur); plansız bir masayı başka bölümün listesine taşımak için ayrı uç yok.

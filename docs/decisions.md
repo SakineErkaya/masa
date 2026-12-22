@@ -246,3 +246,15 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **"Masa kullanımda" kontrolü tersine çevrilmiş bağımlılıkla.** Açık adisyonu olan masa arşivlenemez, ama `floor` `Check` tablosunu okuyamaz (modül sınırı) ve `ordering`'i içe aktaramaz (`ordering` zaten `floor`'a bağlı; döngü olurdu). Çözüm: `floor` bir `TableUsage` kayıt noktası sunar; `ordering` açılışta (`onModuleInit`) kendi kontrolünü kaydeder ve kontrol arşivleme işleminin içinde çalışır. Elenen: `forwardRef` ile döngüsel modül (sınırı bulanıklaştırır) ve olayla haber verme (arşivlemeyi önceden reddedemez).
 
 **QR kodları plan cevabında yok.** `GET /floor` her personele açık (garson uygulaması planı kullanacak), kodlar ayrı uçta (`GET /floor/codes`) ve yalnızca `FLOOR_EDITORS` (OWNER, MANAGER) için, çünkü kodu bilen o masadan sipariş verebilir. `POST /floor/tables/:id/code` kodu yeniler; eski QR hemen çalışmaz olur.
+
+### Salon planı ekranı (tasarım)
+
+**Seçilen yön: C, "Canlı plan".** Prototip `docs/prototypes/salon`. Üç yön denendi: A Tuval (sürükle, köşeden büyüt, plansız masalar rafta), B Yerleştir (sürükleme yok: masaya, sonra yere dokun; boyut hazır kalıplardan), C Canlı plan (önce salonun şimdiki hali, "Düzenle" ile düzenleme). C seçildi: plan yalnızca kurulumda değil, servis sırasında her gün açılan ekran olur; düzenleme aynı ekranda bir anahtarla gelir.
+
+**C'ye katılanlar:** düzenleme açıkken masaüstünde A'nın sürüklemesi ve köşe tutamacı, dokunmatik ekranda B'nin "dokun, sonra yere dokun" yerleştirmesi (dolu yere dokununca en yakın boş yer), boyut için hazır kalıplar ("4'lük kare", "8'lik uzun"). Ayar düğmeleri doğrudan dokunuşlu seçenekler; artı/eksi (stepper) yok (kasa turundaki ders).
+
+**Görünüm:** masalar kuşbakışı, sandalye sayısı = kişi sayısı; sandalyeler kenarlara uzunluklarına göre dağıtılır (en büyük kalan yöntemi), yuvarlak masada çevreye eşit aralıkla. Izgara noktaları yalnızca düzenlemede görünür. Durum renkleri kasa ekranıyla aynı anlamda: patlıcan dolu/seçili, turuncu onay bekleyen sipariş, yeşil hepsi ödendi; düzenleme açıkken durum renkleri kapanır, böylece seçili masa karışmaz.
+
+**Kayıt:** her değişiklik hemen kaydedilir (bölümün planı `PUT /floor/areas/:id/layout`), birkaç saniye "Geri al" çıkar. Elenen: ayrı "Kaydet" düğmesi (unutulursa değişiklik kaybolur, iki kişi aynı anda düzenlerken eski plan üzerine yazılır).
+
+**QR baskısı:** tarayıcının yazdırma özelliğiyle A4'e sayfada 6 kart (seçili masa, bölüm ya da bütün masalar). Ayrı PDF paketi yok.

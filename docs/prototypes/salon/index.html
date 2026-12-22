@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salon planı: prototip</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/tabla-0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Masa</span>
+    <span class="where-am-i">Lezzet Durağı · Salon planı</span>
+    <span class="spacer"></span>
+    <nav class="dirs" aria-label="Tasarım yönü">
+      <a href="?yon=a" data-dir="a">A · Tuval</a>
+      <a href="?yon=b" data-dir="b">B · Yerleştir</a>
+      <a href="?yon=c" data-dir="c">C · Canlı plan</a>
+    </nav>
+  </header>
+
+  <div class="bar">
+    <div class="areas" id="areas" role="tablist" aria-label="Bölümler"></div>
+    <p class="where muted small" id="where"></p>
+    <span class="spacer"></span>
+    <button class="secondary-btn" id="edit" aria-pressed="false" hidden>Düzenle</button>
+    <button class="secondary-btn" id="print-all">QR yazdır</button>
+  </div>
+
+  <main class="work">
+    <aside class="list" id="list" aria-label="Bölümün masaları"></aside>
+    <section class="canvas">
+      <div class="plan" id="plan" aria-label="Salon planı"></div>
+      <div class="tray" id="tray" aria-label="Planda olmayan masalar"></div>
+    </section>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<dialog id="print" aria-label="QR yazdır">
+  <div class="print-bar"></div>
+  <div class="sheets"></div>
+</dialog>
+
+<script type="module">
+import { onChange } from "./core.js";
+import { mount, toast } from "./floor.js";
+
+const dir = new URLSearchParams(location.search).get("yon") ?? "a";
+const use = ["a", "b", "c"].includes(dir) ? dir : "a";
+document.querySelector(`.dirs [data-dir="${use}"]`).setAttribute("aria-current", "page");
+const paint = mount(use);
+onChange((ev) => { paint(); toast(document.querySelector("#toast"), ev); });
+paint();
+</script>
+</body>
+</html>
