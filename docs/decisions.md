@@ -328,3 +328,19 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Bir kez gösterilir.** "Menüye dön" hangi kapanışın görüldüğünü telefonda saklar (`masa:closed:<slug>:<kod>` = kapanış zamanı); yenileyince tekrar gelmez. Saklama yasaksa (gizli sekme) sayfa açık kaldıkça hatırlanır.
 
 **Masa açıkken telefon canlı bağlantıda.** Önceden bağlantı yalnızca yolda bir sipariş ya da açık çağrı varken açıktı; yemekler servis edilince kapanıyor, kapanış ancak ekrana tekrar bakılınca görünüyordu. Artık masaya katılmış telefon masa açık olduğu sürece bağlı (yoklama yedek, 30 sn).
+
+### Raporlama (panelde gerçek satışlar)
+
+**Sorgu servisleri, özet tablo yok.** `ordering` `SalesQuery`'yi (günlük satış, bugün, en çok satanlar, hazırlanma süresi), `billing` `PaymentsQuery`'yi (ödeme türleri) dışa açar; yeni `reporting` modülü bunları ve `tenancy`'den restoranın saat dilimini birleştirip `GET /reports/sales` ile tek cevapta verir. `reporting`'in kendi tablosu yok ve başka modülün tablosuna dokunmaz. Her zaman güncel; bu ölçekte sorgular milisaniyeler. Elenen: kapanışta aynı işlemde güncellenen özet tablo (ödeme iptali, geçmiş veri ve saat dilimi değişikliğinde yeniden hesap gerekir; şimdilik erken), outbox olaylarından beslenen tablo (güvenilir tüketici, yani BullMQ işçisi gerekir). Sorgular yavaşlarsa özet tablo yalnızca `reporting`'in içini değiştirir.
+
+**Ciro tanımı.** Kapanan adisyonların onaylı siparişlerindeki iptal edilmemiş satırlar, KDV dahil, kapanış gününe yazılır. Açık masalar ciroya girmez, "Açık masa" kartında ayrıca görünür. Ödeme türleri ise alınan ödemelerden (iptaller hariç, nakitte para üstü dahil değil); bu yüzden toplamları açık masalardan alınmış ödemeler kadar farklı olabilir.
+
+**Gün restoranın günü.** Prisma zamanları dilimsiz UTC saklıyor (`TIMESTAMP(3)`); sorgu önce UTC'ye sabitler, sonra `Restaurant.timezone`'a çevirir. 23:30'da kapanan masa o güne, 00:30'da kapanan ertesi güne yazılır (e2e ile denendi). Grafikler dünde biter (biten gün), bugün "Bugün" kartındadır. Boş günler sıfır olarak gelir (`generate_series`). Toplamlar SQL'de `bigint`.
+
+**Hazırlanma süresi ortanca (medyan).** Onaydan hazıra; mutfakta "Hazır"a basmayı unutulan tek tabak ortalamayı saatlerce kaydırırdı, ortanca etkilenmez.
+
+**En çok satanlar porsiyona göre**, eşitlikte ciroya göre; ürün adı en son siparişteki addır (menüde ad değişmiş olabilir).
+
+**Yetki tek kaynaktan.** `SALES_VIEWERS` (OWNER, MANAGER) `@repo/shared/reporting`'te; API uçta, web `canSeeSales` ile aynı listeyi kullanır. Satış göremeyen rolün paneli raporu hiç istemez.
+
+**Görsel.** Ödeme türü tek bölümlü çubuk, parçalar arası 2 px, her parça adı, yüzdesi (en büyük kalan yöntemiyle, toplamı hep 100), tutarı ve ödeme sayısıyla yazılı; renk tek başına bilgi taşımaz. Renkler kasanınki (kart mavi, nakit amber). Renk doğrulayıcısı kart mavisini doygunluk eşiğinin altında buldu (0,081, grafikte griye kaçıyordu); aynı açıklık ve tonda 0,1'e çıkarıldı, kasada da biraz canlandı. En çok satanlarda tek renkli oran çubuğu (renk "hangisi" değil "ne kadar" der, adı satır söyler). Örnek veri (`sample-sales.ts`) silindi.
