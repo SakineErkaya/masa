@@ -57,6 +57,12 @@ export const guestOrderSchema = z.object({
   items: z.array(orderItemSchema),
 });
 
+// "Garson çağır" or "Hesap iste". A bill request also does what a waiter call does.
+export const waiterCallReasonSchema = z.enum(["WAITER", "BILL"]);
+export const callWaiterSchema = z.object({ reason: waiterCallReasonSchema });
+// The table's open call, as every phone at the table sees it
+export const guestCallSchema = z.object({ reason: waiterCallReasonSchema, createdAt: z.iso.datetime() });
+
 // Where this phone stands at this table
 export const guestTableStateSchema = z.object({
   // Admitted phones order without approval and see the code to share with friends
@@ -65,6 +71,8 @@ export const guestTableStateSchema = z.object({
   // The table is open and its code still works: this phone can join by typing it
   canJoin: z.boolean(),
   orders: z.array(guestOrderSchema),
+  // Null when nobody at the table is waiting for staff
+  call: guestCallSchema.nullable(),
 });
 
 // A refusal the phone has to react to, sent with 409. `message` is ready to show.
@@ -106,6 +114,19 @@ const STEP_ROLES: Record<ItemStep, readonly Role[]> = {
 export const canSetItemStatus = (role: Role, status: ItemStep) => STEP_ROLES[status].includes(role);
 export const canDecideOrders = (role: Role) => (ORDER_DECIDERS as readonly Role[]).includes(role);
 export const canCloseChecks = (role: Role) => (CHECK_CLOSERS as readonly Role[]).includes(role);
+
+// Everyone who walks the floor; the kitchen doesn't go to tables
+export const WAITER_CALL_HANDLERS = ["OWNER", "MANAGER", "WAITER", "CASHIER"] as const satisfies Role[];
+export const canHandleWaiterCalls = (role: Role) => (WAITER_CALL_HANDLERS as readonly Role[]).includes(role);
+
+export const waiterCallSchema = z.object({
+  id: z.uuid(),
+  tableId: z.uuid(),
+  tableName: z.string(),
+  reason: waiterCallReasonSchema,
+  createdAt: z.iso.datetime(),
+});
+export const waiterCallsSchema = z.object({ calls: z.array(waiterCallSchema) });
 
 // Several items at once: "everything in this order is ready" is one tap and one request
 export const setItemStatusSchema = z.object({
@@ -175,6 +196,10 @@ export type OpenCheckInput = z.infer<typeof openCheckSchema>;
 export type OrderState = z.infer<typeof orderStateSchema>;
 export type GuestOrder = z.infer<typeof guestOrderSchema>;
 export type GuestTableState = z.infer<typeof guestTableStateSchema>;
+export type GuestCall = z.infer<typeof guestCallSchema>;
+export type WaiterCallReason = z.infer<typeof waiterCallReasonSchema>;
+export type CallWaiterInput = z.infer<typeof callWaiterSchema>;
+export type WaiterCall = z.infer<typeof waiterCallSchema>;
 export type OrderRefusal = z.infer<typeof orderRefusalSchema>;
 export type Check = z.infer<typeof checkSchema>;
 export type StaffOrder = z.infer<typeof staffOrderSchema>;

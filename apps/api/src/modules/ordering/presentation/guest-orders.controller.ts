@@ -1,6 +1,13 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Param, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, Post, Req, Res } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { joinTableSchema, placeOrderSchema, type JoinTableInput, type PlaceOrderInput } from "@repo/shared/ordering";
+import {
+  callWaiterSchema,
+  joinTableSchema,
+  placeOrderSchema,
+  type CallWaiterInput,
+  type JoinTableInput,
+  type PlaceOrderInput,
+} from "@repo/shared/ordering";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import type { Env } from "../../../shared/config/env";
@@ -10,6 +17,7 @@ import { Public } from "../../identity/auth.decorators";
 import { TicketService } from "../../realtime/ticket.service";
 import { GuestTableService, type GuestAddress } from "../application/guest-table.service";
 import { PlaceOrderService } from "../application/place-order.service";
+import { WaiterCallsService } from "../application/waiter-calls.service";
 import { byCookie, byIp, RateLimit } from "../../../shared/rate-limit/rate-limit.decorator";
 
 const GUEST_COOKIE = "guest_token";
@@ -31,6 +39,7 @@ export class GuestOrdersController {
     private readonly orders: PlaceOrderService,
     private readonly config: ConfigService<Env, true>,
     private readonly tickets: TicketService,
+    private readonly calls: WaiterCallsService,
   ) {}
 
   @RateLimit([readLimit])
@@ -97,6 +106,33 @@ export class GuestOrdersController {
     if (!isUUID(idempotencyKey)) throw validationError({ "idempotency-key": ["Must be a UUID"] });
     await this.orders.place(address, idempotencyKey, body);
     return this.guests.getState(address);
+  }
+
+  // Per phone: a joke can ring a few times, not keep ringing. A second call while one is open
+  // finds the open one, so it doesn't ring twice anyway.
+  @RateLimit([
+    { name: "guest-call-phone", limit: 6, windowSec: 60, key: byPhone },
+    { name: "guest-call-ip", limit: 120, windowSec: 60, key: byIp },
+  ])
+  @Post("call")
+  @HttpCode(200)
+  callWaiter(
+    @Param("slug") slug: string,
+    @Param("code") code: string,
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(callWaiterSchema)) body: CallWaiterInput,
+  ) {
+    return this.calls.call(addressOf(slug, code, req), body.reason);
+  }
+
+  @RateLimit([
+    { name: "guest-call-phone", limit: 6, windowSec: 60, key: byPhone },
+    { name: "guest-call-ip", limit: 120, windowSec: 60, key: byIp },
+  ])
+  @Delete("call")
+  @HttpCode(200)
+  cancelCall(@Param("slug") slug: string, @Param("code") code: string, @Req() req: Request) {
+    return this.calls.cancel(addressOf(slug, code, req));
   }
 
   // Live updates of this table only. Needs the phone's session, like ordering does: someone who

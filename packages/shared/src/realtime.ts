@@ -11,6 +11,7 @@ const checkPayload = z.object({ checkId: z.uuid() });
 const paymentPayload = z.object({ checkId: z.uuid(), paymentId: z.uuid() });
 // One event per table: a guest only hears about their own table's items
 const itemsPayload = z.object({ itemIds: z.array(z.uuid()).min(1), status: itemStatusSchema });
+const callPayload = z.object({ callId: z.uuid() });
 
 // type + payload, without the parts the server adds when it stores the event
 export const eventDraftSchema = z.discriminatedUnion("type", [
@@ -22,6 +23,9 @@ export const eventDraftSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("CHECK_CLOSED"), payload: checkPayload }),
   z.object({ type: z.literal("PAYMENT_RECORDED"), payload: paymentPayload }),
   z.object({ type: z.literal("PAYMENT_VOIDED"), payload: paymentPayload }),
+  // A phone called staff (or turned its call into a bill request); a call was closed
+  z.object({ type: z.literal("WAITER_CALLED"), payload: callPayload }),
+  z.object({ type: z.literal("WAITER_CALL_RESOLVED"), payload: callPayload }),
 ]);
 
 export const realtimeEventSchema = z.intersection(

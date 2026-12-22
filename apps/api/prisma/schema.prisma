@@ -47,6 +47,7 @@ model Restaurant {
   paymentAllocations PaymentAllocation[]
   devices            Device[]
   devicePairings     DevicePairing[]
+  waiterCalls        WaiterCall[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -66,6 +67,7 @@ model User {
   voidedPayments      Payment[]            @relation("PaymentVoidedBy")
   pairedDevices       Device[]
   devicePairings      DevicePairing[]
+  resolvedCalls       WaiterCall[]
 }
 
 // "Şifremi unuttum" links. Global like User (one password for all restaurants), so no
@@ -365,8 +367,9 @@ model Table {
   checks        Check[]
   guestSessions GuestSession[]
   orders        Order[]
+  waiterCalls   WaiterCall[]
 
-  // Target of tenant-safe foreign keys (checks, guest sessions, orders)
+  // Target of tenant-safe foreign keys (checks, guest sessions, orders, waiter calls)
   @@unique([id, restaurantId])
   @@unique([restaurantId, code])
   @@index([restaurantId, position])
@@ -423,11 +426,38 @@ model GuestSession {
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   table      Table      @relation(fields: [tableId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
   check      Check?     @relation(fields: [checkId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
-  orders     Order[]
+  orders      Order[]
+  waiterCalls WaiterCall[]
 
   @@unique([id, restaurantId])
   @@unique([restaurantId, tokenHash])
   @@index([restaurantId, checkId])
+}
+
+enum WaiterCallReason {
+  WAITER
+  BILL
+}
+
+// "Garson çağır" or "Hesap iste" from a phone at the table. At most one open per table (see
+// migration): calling again finds the open one. Closed by staff ("Gittim", resolvedById set), by
+// the guest taking it back, or when the check closes (both with no resolvedById).
+model WaiterCall {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  restaurantId   String           @db.Uuid
+  tableId        String           @db.Uuid
+  guestSessionId String           @db.Uuid
+  reason         WaiterCallReason
+  createdAt      DateTime         @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?          @db.Uuid
+
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table        Table        @relation(fields: [tableId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  guestSession GuestSession @relation(fields: [guestSessionId, restaurantId], references: [id, restaurantId], onDelete: NoAction)
+  resolvedBy   User?        @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, resolvedAt])
 }
 
 // Only about admission; how far the food is lives on each item
@@ -513,6 +543,8 @@ enum EventType {
   CHECK_CLOSED
   PAYMENT_RECORDED
   PAYMENT_VOIDED
+  WAITER_CALLED
+  WAITER_CALL_RESOLVED
 }
 
 // What happened, written in the same transaction as the change itself (outbox). Sent to the
