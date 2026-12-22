@@ -15,7 +15,7 @@ import {
 import { HISTORY_DAYS, seedDemoHistory } from "../prisma/demo-history";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { ImageStorage } from "../src/shared/storage/image-storage";
-import { createTestApp, loginCookie, resetDatabase } from "./helpers";
+import { analyzeDatabase, createTestApp, loginCookie, resetDatabase } from "./helpers";
 import type { MemoryImageStorage } from "./memory-image-storage";
 
 describe("demo seed", () => {
@@ -55,6 +55,7 @@ describe("demo seed", () => {
     const photoCount = Object.keys(DEMO_PHOTOS).length;
     expect(await prisma.menuItem.count({ where: { imageKey: { not: null } } })).toBe(photoCount);
     expect(storage.files.size).toBe(photoCount * 2);
+    await analyzeDatabase();
     // Two seed runs: five password hashes each, and two months of tables the first time
   }, 30_000);
 

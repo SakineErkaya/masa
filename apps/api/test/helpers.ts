@@ -48,6 +48,21 @@ export async function resetDatabase(): Promise<void> {
   await resetRateLimits();
 }
 
+// Refreshes the planner's statistics after a bulk load, as `pnpm db:seed` does with the owner role.
+// The seed's own ANALYZE is skipped in tests: there it runs as masa_system, which may not maintain
+// the tables (Postgres only warns).
+export async function analyzeDatabase(): Promise<void> {
+  const url = process.env["DATABASE_URL"] ?? "";
+  assertTestDatabase(url);
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query("ANALYZE");
+  } finally {
+    await client.end();
+  }
+}
+
 export async function seedOwner(app: INestApplication, email = "owner@example.com", password = "secret123") {
   const prisma = app.get(SystemPrismaService);
   const passwordHash = await app.get(PasswordService).hash(password);

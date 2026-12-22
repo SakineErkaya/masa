@@ -99,12 +99,11 @@ export class SalesQuery {
         SELECT i."menuItemId",
           (array_agg(i."name" ORDER BY o."createdAt" DESC))[1] AS name,
           SUM(i."quantity")::bigint AS quantity,
-          SUM(i."unitPriceKurus"::bigint * i."quantity")::bigint AS revenue
-        FROM "OrderItem" i
-        JOIN "Order" o ON o."id" = i."orderId" AND o."restaurantId" = i."restaurantId"
-        JOIN "Check" c ON c."id" = o."checkId" AND c."restaurantId" = o."restaurantId"
-        WHERE i."restaurantId" = ${restaurantId}::uuid AND o."status" = 'ACCEPTED' AND i."status" <> 'VOID'
-          AND c."status" = 'CLOSED' AND c."closedAt" >= ${dayStart(zone, days)} AND c."closedAt" < ${dayStart(zone, 0)}
+          SUM(${lineTotal})::bigint AS revenue
+        ${lines}
+        WHERE c."restaurantId" = ${restaurantId}::uuid AND c."status" = 'CLOSED'
+          AND c."closedAt" >= ${dayStart(zone, days)} AND c."closedAt" < ${dayStart(zone, 0)}
+          AND ${countedLine}
         GROUP BY i."menuItemId"
         ORDER BY quantity DESC, revenue DESC
         LIMIT ${limit}::int`,
