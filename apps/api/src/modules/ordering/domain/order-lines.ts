@@ -14,7 +14,7 @@ export type OrderableItem = {
 };
 
 // What the phone sends: ids and counts, never names or prices
-export type RequestedLine = { itemId: string; modifierIds: readonly string[]; quantity: number };
+export type RequestedLine = { itemId: string; modifierIds: readonly string[]; quantity: number; note?: string };
 
 // What gets stored: a copy of the menu at this moment
 export type OrderLine = {
@@ -25,6 +25,7 @@ export type OrderLine = {
   station: Station;
   quantity: number;
   modifiers: { id: string; name: string; priceDeltaKurus: number }[];
+  note: string | null;
 };
 
 export type LineProblem = "NOT_ON_MENU" | "SOLD_OUT" | "CHOICES_INVALID";
@@ -63,7 +64,15 @@ function buildLine(request: RequestedLine, menu: readonly OrderableItem[]): Orde
     station: item.station,
     quantity: request.quantity,
     modifiers: modifiers.map(({ id, name, priceDeltaKurus }) => ({ id, name, priceDeltaKurus })),
+    note: cleanNote(request.note),
   };
+}
+
+// One line of plain words: line breaks, tabs and invisible characters become single spaces,
+// so a note can't push the kitchen's ticket around. Nothing left: no note.
+export function cleanNote(raw: string | undefined): string | null {
+  const note = (raw ?? "").replace(/[\p{Cc}\p{Cf}\p{Z}\s]+/gu, " ").trim();
+  return note === "" ? null : note;
 }
 
 // The chosen modifiers in menu order; null if any is unknown, repeated or sold out,

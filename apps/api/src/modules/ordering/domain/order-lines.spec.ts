@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrder, type OrderableItem } from "./order-lines";
+import { buildOrder, cleanNote, type OrderableItem } from "./order-lines";
 
 const burger: OrderableItem = {
   id: "burger",
@@ -62,7 +62,15 @@ describe("buildOrder", () => {
         { id: "cheese", name: "Cheddar", priceDeltaKurus: 3_500 },
         { id: "egg", name: "Yumurta", priceDeltaKurus: 2_000 },
       ],
+      note: null,
     });
+  });
+
+  it("carries the guest's note without touching the price", () => {
+    const order = buildOrder([{ ...line("ayran"), note: " buzsuz\n" }], menu);
+    expect(order).toMatchObject({ ok: true, lines: [{ note: "buzsuz" }] });
+    const plain = buildOrder([line("ayran")], menu);
+    expect(order.ok && plain.ok && order.totalKurus === plain.totalKurus).toBe(true);
   });
 
   it("refuses items that are gone or sold out", () => {
@@ -90,5 +98,18 @@ describe("buildOrder", () => {
         { line: 2, problem: "CHOICES_INVALID" },
       ],
     });
+  });
+});
+
+describe("cleanNote", () => {
+  it("keeps the words on one line", () => {
+    expect(cleanNote("  soğansız\n\nsos   ayrı\t ")).toBe("soğansız sos ayrı");
+  });
+  it("drops invisible and direction-changing characters", () => {
+    expect(cleanNote("acı​‮sız")).toBe("acı sız");
+  });
+  it("leaves no note when nothing is left", () => {
+    expect(cleanNote(undefined)).toBeNull();
+    expect(cleanNote(" \n​ ")).toBeNull();
   });
 });
