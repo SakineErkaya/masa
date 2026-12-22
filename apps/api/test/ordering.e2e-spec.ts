@@ -101,6 +101,7 @@ describe("ordering", () => {
       isAdmitted: false,
       joinCode: null,
       canJoin: false,
+      call: null,
       orders: [
         {
           id: expect.any(String),
@@ -138,7 +139,7 @@ describe("ordering", () => {
 
   it("stores nothing for someone who only looks at the menu", async () => {
     const res = await http().get(`${base}/state`).expect(200);
-    expect(res.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, orders: [] });
+    expect(res.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(await db.guestSession.count()).toBe(0);
   });
@@ -246,7 +247,7 @@ describe("ordering", () => {
       const checkId = (await staffList()).checks[0]?.id;
       await payInFull(checkId);
       await staffPost(`checks/${checkId}/close`).expect(204);
-      expect(await phone.state()).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, orders: [] });
+      expect(await phone.state()).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
       await (await newPhone()).join(code).expect(409);
       expect((await phone.order().expect(200)).body).toMatchObject({ orders: [{ state: "WAITING" }] });
     });
@@ -256,7 +257,7 @@ describe("ordering", () => {
       await db.table.create({ data: { restaurantId, name: "Masa 8", code: "table-eight" } });
       const other = base.replace("table-seven", "table-eight");
       const state = await http().get(`${other}/state`).set("Cookie", phone.cookie).expect(200);
-      expect(state.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, orders: [] });
+      expect(state.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
       await http().post(`${other}/join`).set("Cookie", phone.cookie).send({ code: "1234" }).expect(409);
     });
   });

@@ -78,6 +78,10 @@ export class GuestTableService {
         })
       : [];
     const hasWorkingCode = check !== null && check.failedJoinAttempts < MAX_FAILED_JOIN_ATTEMPTS;
+    // The table's, so every phone there sees it; only for phones that have a session
+    const call = sessionId
+      ? await db.waiterCall.findFirst({ where: { restaurantId, tableId, resolvedAt: null }, select: { reason: true, createdAt: true } })
+      : null;
     // parse() keeps only the public fields
     return guestTableStateSchema.parse({
       isAdmitted,
@@ -85,6 +89,7 @@ export class GuestTableService {
       joinCode: isAdmitted && hasWorkingCode ? check.joinCode : null,
       canJoin: !isAdmitted && hasWorkingCode,
       orders: orders.map(toOrderView),
+      call: call && { reason: call.reason, createdAt: call.createdAt.toISOString() },
     });
   }
 

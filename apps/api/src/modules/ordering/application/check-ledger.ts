@@ -88,6 +88,13 @@ export class CheckLedger {
   // The caller holds the lock from lockOpen; the kitchen's rule is checked again on the way
   async close(tx: Prisma.TransactionClient, restaurantId: string, checkId: string): Promise<void> {
     await this.assertAllServed(tx, restaurantId, checkId);
-    await tx.check.update({ where: { id: checkId }, data: { status: "CLOSED", closedAt: new Date() } });
+    const { tableId } = await tx.check.update({
+      where: { id: checkId },
+      data: { status: "CLOSED", closedAt: new Date() },
+      select: { tableId: true },
+    });
+    // The guests have left: nobody at this table is waiting for staff any more. No event of its
+    // own: CHECK_CLOSED already makes every screen read the table again.
+    await tx.waiterCall.updateMany({ where: { restaurantId, tableId, resolvedAt: null }, data: { resolvedAt: new Date() } });
   }
 }

@@ -201,6 +201,19 @@ describe("row-level security", () => {
     }
   });
 
+  it("isolates the waiter calls", async () => {
+    const system = app.get(SystemPrismaService);
+    for (const { id: restaurantId } of [a, b]) {
+      await createAcceptedOrder(system, restaurantId);
+      const session = await system.guestSession.findFirstOrThrow({ where: { restaurantId } });
+      await system.waiterCall.create({
+        data: { restaurantId, tableId: session.tableId, guestSessionId: session.id, reason: "WAITER" },
+      });
+    }
+    const rows = await prisma.forTenant(a.id).waiterCall.findMany();
+    expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+  });
+
   it("isolates the payment tables", async () => {
     const system = app.get(SystemPrismaService);
     for (const { id: restaurantId } of [a, b]) {
