@@ -7,7 +7,8 @@ import { PrismaService } from "../../../shared/prisma/prisma.service";
 export class PaymentsQuery {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Taken in the last `days` local days (today included); a voided payment never happened.
+  // Taken in the `days` full local days before today, the window of the sales chart; a voided
+  // payment never happened.
   // amountKurus is what went to the bill: a cash guest's change is not in it.
   async byMethod(restaurantId: string, zone: string, days: number): Promise<SalesReport["paymentMethods"]> {
     const rows = await this.prisma.tenantTransaction(
@@ -16,7 +17,8 @@ export class PaymentsQuery {
         SELECT p."method", SUM(p."amountKurus")::bigint AS amount, COUNT(*) AS count
         FROM "Payment" p
         WHERE p."restaurantId" = ${restaurantId}::uuid AND p."voidedAt" IS NULL
-          AND p."createdAt" >= ((((now() AT TIME ZONE ${zone})::date - ${days - 1}::int)::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')
+          AND p."createdAt" >= ((((now() AT TIME ZONE ${zone})::date - ${days}::int)::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')
+          AND p."createdAt" < (((now() AT TIME ZONE ${zone})::date::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')
         GROUP BY p."method"
         ORDER BY amount DESC`,
     );

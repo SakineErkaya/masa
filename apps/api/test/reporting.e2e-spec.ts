@@ -136,7 +136,7 @@ describe("reporting", () => {
     expect(today).toMatchObject({ revenueKurus: 0, checkCount: 0, openCheckCount: 1, openTotalKurus: 84_000 });
   });
 
-  it("lists the best sellers of the last 30 days under their newest name", async () => {
+  it("lists the best sellers of the 30 days before today under their newest name", async () => {
     await check([{ itemId: soupId, name: "Çorba", price: 12_000, quantity: 3 }], at(localDate(20), "13:00:00"));
     await check(
       [
@@ -146,7 +146,9 @@ describe("reporting", () => {
       ],
       at(localDate(3), "13:00:00"),
     );
+    // Outside the 30 full days before today: a month ago, and today (the Bugün card has it)
     await check([{ itemId: kebabId, name: "Adana", price: 42_000, quantity: 9 }], at(localDate(31), "13:00:00"));
+    await check([{ itemId: kebabId, name: "Adana", price: 42_000, quantity: 9 }], new Date());
 
     expect((await report()).topItems).toEqual([
       { menuItemId: soupId, name: "Mercimek", quantity: 4, revenueKurus: 50_000 },
@@ -161,6 +163,7 @@ describe("reporting", () => {
     await pay("CASH", 30_000, { tenderedKurus: 50_000 });
     await pay("CARD", 96_000);
     await pay("CARD", 10_000, { voidedAt: new Date() });
+    await pay("CASH", 20_000, { createdAt: new Date() }); // today: not in the 30 days before it
 
     expect((await report()).paymentMethods).toEqual([
       { method: "CARD", amountKurus: 96_000, count: 1 },
