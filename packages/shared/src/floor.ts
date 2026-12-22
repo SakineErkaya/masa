@@ -79,6 +79,9 @@ export type FloorArea = z.infer<typeof floorAreaSchema>;
 export type FloorTable = z.infer<typeof floorTableSchema>;
 export type Floor = z.infer<typeof floorSchema>;
 
-// Only for printing QR codes, and only for editors
-export const tableCodesSchema = z.object({ codes: z.array(z.object({ id: z.uuid(), code: z.string() })) });
+// Only for printing QR codes, and only for editors. A table's QR opens /m/<slug>/<code>.
+export const tableCodesSchema = z.object({
+  slug: z.string(),
+  codes: z.array(z.object({ id: z.uuid(), code: z.string() })),
+});
 export type TableCodes = z.infer<typeof tableCodesSchema>;

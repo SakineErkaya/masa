@@ -11,6 +11,7 @@ import type {
 import type { Prisma } from "../../generated/prisma/client";
 import { isNotFound, isUniqueViolation } from "../../shared/prisma/errors";
 import { PrismaService } from "../../shared/prisma/prisma.service";
+import { RestaurantsService } from "../tenancy/restaurants.service";
 import { layoutProblem } from "./domain/layout";
 import { newTableCode } from "./domain/table-code";
 import { TableUsage } from "./table-usage";
@@ -27,6 +28,7 @@ export class FloorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly usage: TableUsage,
+    private readonly restaurants: RestaurantsService,
   ) {}
 
   async getFloor(restaurantId: string): Promise<Floor> {
@@ -131,12 +133,15 @@ export class FloorService {
   }
 
   async codes(restaurantId: string): Promise<TableCodes> {
-    const codes = await this.prisma.forTenant(restaurantId).table.findMany({
-      where: { restaurantId, archivedAt: null },
-      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-      select: { id: true, code: true },
-    });
-    return { codes };
+    const [{ slug }, codes] = await Promise.all([
+      this.restaurants.findCurrent(restaurantId),
+      this.prisma.forTenant(restaurantId).table.findMany({
+        where: { restaurantId, archivedAt: null },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+        select: { id: true, code: true },
+      }),
+    ]);
+    return { slug, codes };
   }
 
   // Saves one area's whole plan. The area row is locked first, so two editors saving the same

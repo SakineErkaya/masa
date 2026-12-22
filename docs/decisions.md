@@ -258,3 +258,13 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Kayıt:** her değişiklik hemen kaydedilir (bölümün planı `PUT /floor/areas/:id/layout`), birkaç saniye "Geri al" çıkar. Elenen: ayrı "Kaydet" düğmesi (unutulursa değişiklik kaybolur, iki kişi aynı anda düzenlerken eski plan üzerine yazılır).
 
 **QR baskısı:** tarayıcının yazdırma özelliğiyle A4'e sayfada 6 kart (seçili masa, bölüm ya da bütün masalar). Ayrı PDF paketi yok.
+
+### Salon planı ekranı (web, ilk parça)
+
+**Canlı durum yeni bir uç olmadan, mevcut üç cevaptan.** Plan `/floor`'dan, kim oturuyor ve kim bekliyor `/orders`'tan, hesap `/bills`'ten geliyor; birleştirme saf bir fonksiyonda (`_pages/floor/model/table-status.ts`, testli). Hesabı yalnızca para görebilen roller (`PAYMENT_TAKERS`) ister; garson ve mutfak dolu/boş/bekliyor görür ama tutarı görmez. Elenen: `ordering`'de masa başına özet ucu (bugün gereksiz bir sözleşme olurdu; büyük restoranda gerekirse açık işlerde).
+
+**Durum öncelik sırası:** onay bekleyen sipariş (turuncu) > hepsi ödendi (yeşil, tutar > 0 ve kalan 0) > açık (patlıcan) > boş. Henüz adisyonu olmayan masaya telefondan gelen sipariş de "bekliyor" sayılır: biri ilgilenmeli.
+
+**QR baskısı ayrı bir sayfa** (`/dashboard/floor/qr?bolum=…|masa=…`), sunucuda çizilir. QR `uqr` ile (bağımlılığı yok, MIT) `boolean[][]` olarak üretilip tek bir SVG yolu olarak çizilir; HTML enjekte edilmez. Hata düzeltme M (%15): çizilmiş ya da lekelenmiş kartta da okunur. Yazdırırken panel kabuğu `print:hidden` ile gizlenir. Elenen: `qrcode` paketi (daha büyük, bağımlılıklı), PDF paketi (tarayıcının yazdırması A4 için yetiyor), istemcide pencere içinde baskı (kabukla birlikte basılırdı). Kart adresi `/m/<slug>/<kod>`; slug için `GET /floor/codes` cevabına `slug` eklendi, sitenin dış adresi isteğin `Host` başlığından alınır.
+
+**Telefonda süre etiketleri gizli:** plan dar olunca (container query, 576 px altı) etiketler masa numaralarını örtüyordu; renk durumu söyler, dokununca açılan panel ayrıntıyı.
