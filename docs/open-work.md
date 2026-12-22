@@ -14,7 +14,7 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 
 ## Sipariş
 - [ ] Yanıtı tamamen kaybolan siparişin ürünleri telefonun listesinde kalıyor. 10 dakika içinde aynı liste gönderilirse ikinci sipariş oluşmaz; sonra gönderilirse yeni sipariş sayılır.
-- [ ] Adisyon kapanınca sipariş misafirin telefonundan kayboluyor; kapanış ya da teşekkür ekranı yok.
+- [ ] Kapanış ekranında değerlendirme, bahşiş ya da e-fiş yok.
 - [ ] İptal nedeni, iptal eden kişi ve hazırlamaya başlama saati saklanmıyor (hazır ve servis saatleri `readyAt`/`servedAt` ile saklanıyor); raporlar için gerekecek.
 - [ ] Yeni sipariş yalnızca "Siparişler" sayfasında ve sekme başlığında görünüyor; sesli uyarı ve diğer panel sayfalarında sayı yok.
 - [ ] "Servis edildi" geri alınamıyor (Hazır'dan geri dönüş var).

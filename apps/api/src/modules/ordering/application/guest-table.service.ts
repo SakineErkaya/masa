@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { guestTableStateSchema, type GuestTableState } from "@repo/shared/ordering";
+import { guestTableStateSchema, type GuestClosed, type GuestTableState } from "@repo/shared/ordering";
 import { EventsService } from "../../../shared/events/events.service";
 import { PrismaService } from "../../../shared/prisma/prisma.service";
 import { TablesService } from "../../floor/tables.service";
@@ -8,6 +8,9 @@ import { MAX_FAILED_JOIN_ATTEMPTS, tryJoin, type JoinResult } from "../domain/jo
 import { CheckRepository } from "../infrastructure/check-repository";
 import { orderFields, toOrderView } from "../infrastructure/order-view";
 import { refuse } from "./refusal";
+
+// Long enough to read it at the door; a phone opened the next day starts afresh
+const CLOSED_SHOWN_MS = 2 * 60 * 60 * 1000;
 
 // The table a request is about, and the phone it comes from
 export type GuestAddress = { slug: string; code: string; token: string | undefined };
@@ -90,7 +93,36 @@ export class GuestTableService {
       canJoin: !isAdmitted && hasWorkingCode,
       orders: orders.map(toOrderView),
       call: call && { reason: call.reason, createdAt: call.createdAt.toISOString() },
+      // Only once nothing of a new sitting is on the phone
+      closed: sessionId && orders.length === 0 ? await this.lastClosed(restaurantId, sessionId) : null,
     });
+  }
+
+  // The check this phone was admitted to, if it closed lately, with the dishes this phone ordered
+  private async lastClosed(restaurantId: string, sessionId: string): Promise<GuestClosed | null> {
+    const db = this.prisma.forTenant(restaurantId);
+    const session = await db.guestSession.findFirst({
+      where: { id: sessionId, restaurantId },
+      select: { check: { select: { id: true, status: true, closedAt: true } } },
+    });
+    const check = session?.check;
+    if (check?.status !== "CLOSED" || !check.closedAt || Date.now() - check.closedAt.getTime() > CLOSED_SHOWN_MS) return null;
+    const lines = await db.orderItem.findMany({
+      where: {
+        restaurantId,
+        status: { not: "VOID" },
+        order: { restaurantId, checkId: check.id, guestSessionId: sessionId, status: "ACCEPTED" },
+      },
+      orderBy: [{ order: { createdAt: "asc" } }, { position: "asc" }],
+      select: { menuItemId: true, name: true, quantity: true },
+    });
+    // One plate per dish, however many orders it came in
+    const items = new Map<string, GuestClosed["items"][number]>();
+    for (const line of lines) {
+      const seen = items.get(line.menuItemId);
+      items.set(line.menuItemId, seen ? { ...seen, quantity: seen.quantity + line.quantity } : { ...line });
+    }
+    return { closedAt: check.closedAt.toISOString(), items: [...items.values()] };
   }
 
   async join(address: GuestAddress, guess: string): Promise<void> {

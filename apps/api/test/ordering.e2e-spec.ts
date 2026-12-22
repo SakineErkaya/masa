@@ -102,6 +102,7 @@ describe("ordering", () => {
       joinCode: null,
       canJoin: false,
       call: null,
+      closed: null,
       orders: [
         {
           id: expect.any(String),
@@ -140,7 +141,7 @@ describe("ordering", () => {
 
   it("stores nothing for someone who only looks at the menu", async () => {
     const res = await http().get(`${base}/state`).expect(200);
-    expect(res.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
+    expect(res.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, closed: null, orders: [] });
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(await db.guestSession.count()).toBe(0);
   });
@@ -270,9 +271,43 @@ describe("ordering", () => {
       const checkId = (await staffList()).checks[0]?.id;
       await payInFull(checkId);
       await staffPost(`checks/${checkId}/close`).expect(204);
-      expect(await phone.state()).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
+      expect(await phone.state()).toEqual({
+        isAdmitted: false,
+        joinCode: null,
+        canJoin: false,
+        call: null,
+        closed: { closedAt: expect.any(String), items: [{ menuItemId: soupId, name: "Mercimek", quantity: 1 }] },
+        orders: [],
+      });
       await (await newPhone()).join(code).expect(409);
-      expect((await phone.order().expect(200)).body).toMatchObject({ orders: [{ state: "WAITING" }] });
+      // A new sitting starts: the thank-you is over
+      expect((await phone.order().expect(200)).body).toMatchObject({ closed: null, orders: [{ state: "WAITING" }] });
+    });
+
+    it("thanks the phones of the closed table for what they ordered, for a while", async () => {
+      const first = await admittedPhone();
+      const friend = await newPhone();
+      await friend.join(await codeOf(first)).expect(200);
+      await friend.order(2).expect(200);
+      await first.order(3).expect(200);
+      const passerBy = await newPhone();
+      // A cancelled line was never eaten
+      const firstItems = (await first.state()).orders.flatMap((order) => order.items);
+      await setStatus("VOID", [firstItems[0]?.id]).expect(204);
+
+      const eaten = (await staffList()).orders.flatMap((order) => order.items.filter((item) => item.status !== "VOID"));
+      for (const status of ["FIRED", "READY", "SERVED"]) await setStatus(status, eaten.map((item) => item.id)).expect(204);
+      const checkId = (await staffList()).checks[0]?.id;
+      await payInFull(checkId);
+      await staffPost(`checks/${checkId}/close`).expect(204);
+
+      expect((await first.state()).closed?.items).toEqual([{ menuItemId: soupId, name: "Mercimek", quantity: 1 }]);
+      expect((await friend.state()).closed?.items).toEqual([{ menuItemId: soupId, name: "Mercimek", quantity: 2 }]);
+      expect((await passerBy.state()).closed).toBeNull();
+      expect(((await http().get(`${base}/state`).expect(200)).body as GuestTableState).closed).toBeNull();
+
+      await db.check.update({ where: { id: checkId }, data: { closedAt: new Date(Date.now() - 3 * 60 * 60 * 1000) } });
+      expect((await first.state()).closed).toBeNull();
     });
 
     it("doesn't work at another table", async () => {
@@ -280,7 +315,7 @@ describe("ordering", () => {
       await db.table.create({ data: { restaurantId, name: "Masa 8", code: "table-eight" } });
       const other = base.replace("table-seven", "table-eight");
       const state = await http().get(`${other}/state`).set("Cookie", phone.cookie).expect(200);
-      expect(state.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] });
+      expect(state.body).toEqual({ isAdmitted: false, joinCode: null, canJoin: false, call: null, closed: null, orders: [] });
       await http().post(`${other}/join`).set("Cookie", phone.cookie).send({ code: "1234" }).expect(409);
     });
   });
