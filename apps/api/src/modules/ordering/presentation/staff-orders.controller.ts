@@ -7,9 +7,9 @@ import {
   type SetItemStatusInput,
 } from "@repo/shared/ordering";
 import { ZodValidationPipe } from "../../../shared/validation/zod-validation.pipe";
-import type { AccessTokenPayload } from "../../identity/access-token";
-import { Roles } from "../../identity/auth.decorators";
-import { CurrentUser } from "../../identity/current-user.decorator";
+import type { AccessTokenPayload, ActorTokenPayload } from "../../identity/access-token";
+import { DeviceAllowed, Roles } from "../../identity/auth.decorators";
+import { CurrentActor, CurrentUser } from "../../identity/current-user.decorator";
 import { StaffOrdersService } from "../application/staff-orders.service";
 
 // Every member sees the orders. Deciding about guests is for those on the floor, not the kitchen.
@@ -38,12 +38,13 @@ export class StaffOrdersController {
 
   // Which roles may do it depends on the new status, so the service decides, not @Roles()
   @Post("orders/items/status")
+  @DeviceAllowed()
   @HttpCode(204)
   setItemStatus(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentActor() actor: ActorTokenPayload,
     @Body(new ZodValidationPipe(setItemStatusSchema)) body: SetItemStatusInput,
   ) {
-    return this.orders.setItemStatus(user.restaurantId, user.role, body);
+    return this.orders.setItemStatus(actor.restaurantId, actor.role, body);
   }
 
   @Post("checks")

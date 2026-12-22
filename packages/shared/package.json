@@ -12,6 +12,10 @@
       "types": "./src/billing.ts",
       "default": "./dist/billing.js"
     },
+    "./device": {
+      "types": "./src/device.ts",
+      "default": "./dist/device.js"
+    },
     "./floor": {
       "types": "./src/floor.ts",
       "default": "./dist/floor.js"

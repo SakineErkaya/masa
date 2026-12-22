@@ -18,8 +18,15 @@ const USED_TICKET_TTL_SECONDS = 2 * TICKET_TTL_SECONDS;
 
 const until = z.number().int().positive();
 const ticketSchema = z.discriminatedUnion("type", [
-  // Staff hear everything of their restaurant
-  z.object({ type: z.literal("staff"), restaurantId: z.uuid(), userId: z.uuid(), role: z.enum(Role), until }),
+  // Staff hear everything of their restaurant: a person, or a paired kitchen tablet
+  z.object({
+    type: z.literal("staff"),
+    restaurantId: z.uuid(),
+    actorType: z.enum(["user", "device"]),
+    actorId: z.uuid(),
+    role: z.enum(Role),
+    until,
+  }),
   // A phone hears only its own table
   z.object({ type: z.literal("guest"), restaurantId: z.uuid(), tableId: z.uuid(), until }),
 ]);

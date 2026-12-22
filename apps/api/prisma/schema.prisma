@@ -45,6 +45,8 @@ model Restaurant {
   eventCounter       EventCounter?
   payments           Payment[]
   paymentAllocations PaymentAllocation[]
+  devices            Device[]
+  devicePairings     DevicePairing[]
 }
 
 // Users are global: one person can work at several restaurants via Membership
@@ -62,6 +64,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   takenPayments       Payment[]            @relation("PaymentTakenBy")
   voidedPayments      Payment[]            @relation("PaymentVoidedBy")
+  pairedDevices       Device[]
+  devicePairings      DevicePairing[]
 }
 
 // "Şifremi unuttum" links. Global like User (one password for all restaurants), so no
@@ -78,6 +82,45 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// A kitchen tablet signed in on its own, not with a person's account. It holds one refresh
+// token at a time (rotated on every refresh); access tokens say type "device" and role KITCHEN.
+model Device {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  name         String
+  tokenHash    String    @unique
+  // Slides forward on every refresh: a tablet in daily use stays signed in
+  expiresAt    DateTime
+  lastSeenAt   DateTime  @default(now())
+  // "Bağlantıyı kes": the row stays so the list can say when and who paired it
+  revokedAt    DateTime?
+  pairedById   String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  pairedBy   User?      @relation(fields: [pairedById], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId])
+}
+
+// The short code a manager reads off the panel and types on the tablet. Single use, minutes
+// long; looked up by hash before the restaurant is known (the code itself says which one).
+model DevicePairing {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  restaurantId String    @db.Uuid
+  name         String
+  codeHash     String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdById  String    @db.Uuid
+  createdAt    DateTime  @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdBy  User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
 }
 
 model Membership {

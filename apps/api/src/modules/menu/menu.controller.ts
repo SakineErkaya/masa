@@ -13,9 +13,9 @@ import {
   type UpdateMenuItemInput,
 } from "@repo/shared/menu";
 import { ZodValidationPipe } from "../../shared/validation/zod-validation.pipe";
-import type { AccessTokenPayload } from "../identity/access-token";
-import { Roles } from "../identity/auth.decorators";
-import { CurrentUser } from "../identity/current-user.decorator";
+import type { AccessTokenPayload, ActorTokenPayload } from "../identity/access-token";
+import { DeviceAllowed, Roles } from "../identity/auth.decorators";
+import { CurrentActor, CurrentUser } from "../identity/current-user.decorator";
 import { MenuItemsService } from "./menu-items.service";
 import { MenuService } from "./menu.service";
 
@@ -29,9 +29,11 @@ export class MenuController {
     private readonly items: MenuItemsService,
   ) {}
 
+  // The kitchen tablet reads it for the sold-out panel
   @Get()
-  getMenu(@CurrentUser() user: AccessTokenPayload) {
-    return this.menu.getMenu(user.restaurantId);
+  @DeviceAllowed()
+  getMenu(@CurrentActor() actor: ActorTokenPayload) {
+    return this.menu.getMenu(actor.restaurantId);
   }
 
   @Post("categories")
@@ -82,13 +84,14 @@ export class MenuController {
   // Its own endpoint, so the kitchen can mark sold out without being able to change prices
   @Put("items/:id/availability")
   @Roles(...AVAILABILITY_SETTERS)
+  @DeviceAllowed()
   @HttpCode(204)
   setAvailability(
-    @CurrentUser() user: AccessTokenPayload,
+    @CurrentActor() actor: ActorTokenPayload,
     @Param("id", ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(setAvailabilitySchema)) body: SetAvailabilityInput,
   ) {
-    return this.items.setAvailability(user.restaurantId, id, body.isAvailable);
+    return this.items.setAvailability(actor.restaurantId, id, body.isAvailable);
   }
 
   @Delete("items/:id")
