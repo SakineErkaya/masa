@@ -1,8 +1,8 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { AuthenticatedRequest } from "./access-token";
 import { ACCESS_COOKIE } from "./auth.cookies";
-import { IS_PUBLIC_KEY } from "./auth.decorators";
+import { DEVICE_ALLOWED_KEY, IS_PUBLIC_KEY } from "./auth.decorators";
 import { TokenService } from "./token.service";
 
 // Registered globally (APP_GUARD): forgetting a guard on a new route fails closed, not open
@@ -28,6 +28,12 @@ export class JwtAuthGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException();
     }
+    // A tablet is signed in, but only where a route says so (403: the token is fine, the place isn't)
+    const deviceAllowed = this.reflector.getAllAndOverride<boolean>(DEVICE_ALLOWED_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (req.user.type === "device" && !deviceAllowed) throw new ForbiddenException();
     return true;
   }
 }

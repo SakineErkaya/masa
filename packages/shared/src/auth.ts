@@ -47,6 +47,7 @@ export type Role = z.infer<typeof roleSchema>;
 export type AuthProfile = z.infer<typeof authProfileSchema>;
 
 // Cookie names are part of the contract: the API sets them, the web's proxy and server code read them
-export const AUTH_COOKIES = { access: "access_token", refresh: "refresh_token" } as const;
+// `device` is a kitchen tablet's refresh token, apart from a person's: both can live in one browser
+export const AUTH_COOKIES = { access: "access_token", refresh: "refresh_token", device: "device_token" } as const;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

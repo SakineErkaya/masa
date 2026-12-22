@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { SystemPrismaService } from "../../shared/prisma/system-prisma.service";
-import type { AccessTokenPayload, VerifiedAccessToken } from "./access-token";
+import type { ActorTokenPayload, VerifiedActorToken } from "./access-token";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -33,15 +33,15 @@ export class TokenService {
     private readonly prisma: SystemPrismaService,
   ) {}
 
-  signAccessToken(payload: AccessTokenPayload): Promise<string> {
+  signAccessToken(payload: ActorTokenPayload): Promise<string> {
     return this.jwt.signAsync(payload);
   }
 
   // Throws on a bad signature, wrong algorithm or expiry, and on any other kind of token signed
   // with the same secret: a valid signature alone doesn't make something a login
-  async verifyAccessToken(token: string): Promise<VerifiedAccessToken> {
-    const payload = await this.jwt.verifyAsync<VerifiedAccessToken>(token);
-    if (payload.type !== "user") throw new UnauthorizedException();
+  async verifyAccessToken(token: string): Promise<VerifiedActorToken> {
+    const payload = await this.jwt.verifyAsync<VerifiedActorToken>(token);
+    if (payload.type !== "user" && payload.type !== "device") throw new UnauthorizedException();
     return payload;
   }
 

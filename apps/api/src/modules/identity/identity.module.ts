@@ -7,6 +7,8 @@ import { MailModule } from "../../shared/mail/mail.module";
 import { TenancyModule } from "../tenancy/tenancy.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { DeviceAuthController, DevicesController } from "./devices.controller";
+import { DevicesService } from "./devices.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { PasswordResetService } from "./password-reset.service";
 import { PasswordService } from "./password.service";
@@ -27,9 +29,10 @@ import { ACCESS_TOKEN_TTL_SECONDS, TokenService } from "./token.service";
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, DeviceAuthController, DevicesController],
   providers: [
     AuthService,
+    DevicesService,
     PasswordService,
     PasswordResetService,
     TokenService,

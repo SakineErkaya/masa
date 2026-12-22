@@ -241,6 +241,21 @@ describe("row-level security", () => {
     }
   });
 
+  it("isolates the kitchen tablet tables", async () => {
+    const system = app.get(SystemPrismaService);
+    const expiresAt = new Date(Date.now() + 60_000);
+    for (const { id: restaurantId, userId } of [a, b]) {
+      await system.device.create({ data: { restaurantId, name: "Mutfak", tokenHash: `token-${restaurantId}`, expiresAt } });
+      await system.devicePairing.create({
+        data: { restaurantId, name: "Mutfak", codeHash: `code-${restaurantId}`, expiresAt, createdById: userId },
+      });
+    }
+    const tenant = prisma.forTenant(a.id);
+    for (const rows of [await tenant.device.findMany(), await tenant.devicePairing.findMany()]) {
+      expect(rows.map((r) => r.restaurantId)).toEqual([a.id]);
+    }
+  });
+
   it("scopes interactive transactions with tenantTransaction", async () => {
     const seen = await prisma.tenantTransaction(a.id, async (tx) => {
       await tx.restaurant.update({ where: { id: a.id }, data: { name: "a2" } });
