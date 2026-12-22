@@ -176,6 +176,17 @@ describe("row-level security", () => {
     expect((await prisma.forTenant(a.id).table.findMany()).map((t) => t.restaurantId)).toEqual([a.id]);
   });
 
+  it("isolates the areas, and keeps tables out of another restaurant's area", async () => {
+    const system = app.get(SystemPrismaService);
+    const areaOfA = await system.area.create({ data: { restaurantId: a.id, name: "Salon" } });
+    await system.area.create({ data: { restaurantId: b.id, name: "Salon" } });
+    expect((await prisma.forTenant(a.id).area.findMany()).map((area) => area.restaurantId)).toEqual([a.id]);
+    // Composite foreign key: restaurant B's table can't point at restaurant A's area
+    await expect(
+      system.table.create({ data: { restaurantId: b.id, name: "Masa 1", code: "b-code", areaId: areaOfA.id } }),
+    ).rejects.toThrow(/Foreign key constraint/);
+  });
+
   it("isolates the ordering tables", async () => {
     const system = app.get(SystemPrismaService);
     for (const { id: restaurantId } of [a, b]) await createAcceptedOrder(system, restaurantId);

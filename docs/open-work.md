@@ -36,7 +36,12 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Nabız her sunucuda yalnızca o sunucuya bağlı restoranlar için çalışır (birden fazla sunucuda doğru davranış); nabız testi metodu doğrudan çağırır, 30 saniyelik zamanlayıcı denenmez.
 
 ## Masalar
-- [ ] Panelde masa ekleme ve düzenleme, salon planı, QR çıktısı, QR kodunu yenileme.
+- [ ] Panel arayüzü (web) henüz yok: salon planı editörü, masa ekleme/düzenleme, QR çıktısı (PDF), kod yenileme düğmesi. API hazır (`/floor`).
+- [ ] Masa arşivlenirken aynı anda o masada adisyon açılırsa (çok kısa bir aralık) adisyon arşivli masada açılmış olur. Tam çözüm: arşivleme ve adisyon açma ikisi de masa satırını kilitlemeli.
+- [ ] Plan değişince olay yazılmıyor; açık ekranlar yenilenene kadar eski planı gösterir.
+- [ ] Masanın bölümü yalnızca plan kaydıyla değişiyor (taşınan masa yerleştirilmiş olur); plansız bir masayı başka bölümün listesine taşımak için ayrı uç yok.
+- [ ] Masaların liste sırası (`position`) yalnızca eklenirken veriliyor; sıralama değiştirilemiyor.
+- [ ] Izgara boyutu (24 × 16) sabit ve iki yerde (paylaşılan sabitler ve migration'daki CHECK); büyük salonlar için restoran ayarı gerekebilir.
 
 ## Mutfak
 - [ ] Tablete PIN ile giriş (mutfak ekranı şimdilik `kitchen@` hesabıyla açılıyor).

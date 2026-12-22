@@ -182,6 +182,46 @@ async function seedDemoTables(prisma: PrismaClient, restaurantId: string) {
   await prisma.table.createMany({ data: DEMO_TABLES.map((table) => ({ ...table, restaurantId })) });
 }
 
+type DemoPlace = { x: number; y: number; w: number; h: number; shape: "RECT" | "ROUND"; seats: number };
+
+// Two areas on the 24 × 16 grid: four-seat tables and one long table inside, round ones outside
+export const DEMO_AREAS: { name: string; tables: Record<string, DemoPlace> }[] = [
+  {
+    name: "Salon",
+    tables: {
+      "demo-masa-1": { x: 2, y: 2, w: 2, h: 2, shape: "RECT", seats: 4 },
+      "demo-masa-2": { x: 7, y: 2, w: 2, h: 2, shape: "RECT", seats: 4 },
+      "demo-masa-3": { x: 12, y: 2, w: 2, h: 2, shape: "RECT", seats: 4 },
+      "demo-masa-4": { x: 2, y: 7, w: 2, h: 2, shape: "ROUND", seats: 2 },
+      "demo-masa-5": { x: 7, y: 7, w: 2, h: 2, shape: "ROUND", seats: 2 },
+      "demo-masa-6": { x: 12, y: 7, w: 6, h: 2, shape: "RECT", seats: 10 },
+    },
+  },
+  {
+    name: "Bahçe",
+    tables: {
+      "demo-masa-7": { x: 3, y: 3, w: 2, h: 2, shape: "ROUND", seats: 4 },
+      "demo-masa-8": { x: 9, y: 3, w: 2, h: 2, shape: "ROUND", seats: 4 },
+      "demo-masa-9": { x: 3, y: 9, w: 2, h: 2, shape: "ROUND", seats: 4 },
+      "demo-masa-10": { x: 9, y: 9, w: 3, h: 2, shape: "RECT", seats: 6 },
+    },
+  },
+];
+
+// Only once: after that the plan belongs to whoever edits it
+async function seedDemoFloor(prisma: PrismaClient, restaurantId: string) {
+  if ((await prisma.area.count({ where: { restaurantId } })) > 0) return;
+  for (const [position, { name, tables }] of DEMO_AREAS.entries()) {
+    const area = await prisma.area.create({ data: { restaurantId, name, position } });
+    for (const [code, place] of Object.entries(tables)) {
+      await prisma.table.updateMany({
+        where: { restaurantId, code, archivedAt: null, x: null },
+        data: { areaId: area.id, ...place },
+      });
+    }
+  }
+}
+
 // Idempotent: upserts on unique keys, and `update: {}` keeps local edits on re-runs
 export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   const restaurant = await prisma.restaurant.upsert({
@@ -208,6 +248,7 @@ export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   await seedDemoModifiers(prisma, restaurant.id);
   await seedDemoPhotos(prisma, storage, restaurant.id);
   await seedDemoTables(prisma, restaurant.id);
+  await seedDemoFloor(prisma, restaurant.id);
 
   return { restaurant, staffCount: DEMO_STAFF.length };
 }

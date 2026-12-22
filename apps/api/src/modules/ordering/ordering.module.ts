@@ -7,6 +7,7 @@ import { GuestTableService } from "./application/guest-table.service";
 import { KitchenTicketsService } from "./application/kitchen-tickets.service";
 import { PlaceOrderService } from "./application/place-order.service";
 import { StaffOrdersService } from "./application/staff-orders.service";
+import { TableInUseRegistration } from "./application/table-in-use";
 import { CheckRepository } from "./infrastructure/check-repository";
 import { GuestOrdersController } from "./presentation/guest-orders.controller";
 import { KitchenController } from "./presentation/kitchen.controller";
@@ -25,6 +26,7 @@ import { StaffOrdersController } from "./presentation/staff-orders.controller";
     KitchenTicketsService,
     CheckRepository,
     CheckLedger,
+    TableInUseRegistration,
   ],
   exports: [CheckLedger],
 })
