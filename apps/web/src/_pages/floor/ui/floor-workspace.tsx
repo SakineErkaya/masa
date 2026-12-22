@@ -6,6 +6,7 @@ import { canEditFloor, type FloorTable as Table } from "@repo/shared/floor";
 import { Button } from "@repo/ui/components/button";
 import { Sheet } from "@repo/ui/components/sheet";
 import { useEffect, useState } from "react";
+import { useWaiterCallList } from "@/features/waiter-calls";
 import { SlidingHighlight, StatCard, StatCards, useSlidingHighlight } from "@/shared/ui";
 import { useFloorEditor } from "../model/use-floor-editor";
 import { useLiveFloor, type LiveFloorData } from "../model/use-live-floor";
@@ -25,6 +26,8 @@ const nextName = (tables: Table[]) => {
 
 export function FloorWorkspace({ initial, role }: { initial: LiveFloorData; role: Role }) {
   const { floor, service, statuses, counts, isStale, changeFloor } = useLiveFloor(initial, canTakePayments(role));
+  const waiterCalls = useWaiterCallList();
+  const callAt = new Map(waiterCalls.calls.map((call) => [call.tableId, call]));
   const editor = useFloorEditor(floor, changeFloor);
   const [editing, setEditing] = useState(false);
   const [editId, setEditId] = useState<string>();
@@ -145,6 +148,7 @@ export function FloorWorkspace({ initial, role }: { initial: LiveFloorData; role
                   status={statuses.get(table.id) ?? { kind: "free", waiting: 0 }}
                   selected={open && openId === table.id}
                   onSelect={() => select(table.id)}
+                  call={callAt.get(table.id)?.reason}
                 />
               ))}
               {placed.length === 0 && (
@@ -187,6 +191,8 @@ export function FloorWorkspace({ initial, role }: { initial: LiveFloorData; role
             status={statuses.get(selected.id) ?? { kind: "free", waiting: 0 }}
             check={service.checks.find(({ tableId }) => tableId === selected.id)}
             role={role}
+            call={callAt.get(selected.id)}
+            onResolveCall={waiterCalls.resolve}
           />
         )}
       </Sheet>

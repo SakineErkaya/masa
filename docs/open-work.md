@@ -22,7 +22,12 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Misafir yalnızca kendi telefonunun siparişlerini görüyor; masanın tamamı ve toplam hesap sonra.
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
 - [ ] Eski `GuestSession` kayıtlarını temizleyen görev (BullMQ ile).
-- [ ] Sipariş notu ("soğansız") ve garson çağırma.
+- [ ] Sipariş notu ("soğansız").
+- [ ] Garson çağrısında ses ya da titreşim yok; şerit sessizce belirir. Garson uygulaması gelince bildirim (push) olacak.
+- [ ] Çağrı belirli bir garsona atanmaz; bölüm/masa sorumlusu yok, çağrıyı herkes görür.
+- [ ] Çağrı açıkken misafir ekrandan "Hesap"a yükseltemez (API destekliyor, ekranda yer yok).
+- [ ] Panel sayfası kendi canlı bağlantısını, çağrı şeridi de kendisininkini açıyor: sekme başına iki bağlantı. Tek paylaşılan bağlantıya geçilebilir.
+- [ ] Çağrı geçmişi (`resolvedById`, süreler) raporlanmıyor; raporlama modülünde ortalama yanıt süresi.
 - [ ] Personele "masa kodu kilitlendi" bilgisi ve kodu yenileme.
 - [ ] İstenirse: her dokunuşta değişen NFC etiketi (NTAG 424 DNA), aynı oturum modeliyle.
 

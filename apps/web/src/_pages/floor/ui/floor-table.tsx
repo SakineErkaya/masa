@@ -1,4 +1,5 @@
 import { GRID_COLUMNS, GRID_ROWS, type FloorTable as Table } from "@repo/shared/floor";
+import type { WaiterCallReason } from "@repo/shared/ordering";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { chairsOf, type Chair } from "../model/chairs";
 import { shortMinutes, type TableStatus } from "../model/table-status";
@@ -69,6 +70,8 @@ export function describeStatus(status: TableStatus): string {
   }
 }
 
+export const CALL_TEXT: Record<WaiterCallReason, string> = { WAITER: "Garson çağırıyor", BILL: "Hesap istiyor" };
+
 // A table seen from above, with one chair per seat, placed on the plan's grid.
 // While editing, statuses step aside: the selected table is the only colored one.
 export function FloorTable({
@@ -76,6 +79,7 @@ export function FloorTable({
   status,
   selected,
   onSelect,
+  call,
   editing = false,
   className = "",
   onPointerDown,
@@ -86,6 +90,8 @@ export function FloorTable({
   status: TableStatus;
   selected: boolean;
   onSelect: () => void;
+  // An open waiter call from this table
+  call?: WaiterCallReason;
   editing?: boolean;
   className?: string;
   // Dragging and arrow keys, while editing
@@ -108,7 +114,7 @@ export function FloorTable({
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       aria-pressed={selected}
-      aria-label={`${table.name}, ${table.seats} kişilik: ${describeStatus(status)}`}
+      aria-label={`${table.name}, ${table.seats} kişilik: ${describeStatus(status)}${call && !editing ? `, ${CALL_TEXT[call].toLowerCase()}` : ""}`}
       data-table-id={table.id}
       className={`group absolute rounded-lg outline-none [--cell:calc(100cqw/24)] focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:transition-[left,top,width,height] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] ${className}`}
       style={{
@@ -141,6 +147,19 @@ export function FloorTable({
         >
           {tag.text}
         </em>
+      )}
+      {/* On the table top's corner, phone included: a calling table is the one thing to spot */}
+      {call && !editing && (
+        <i
+          aria-hidden
+          className="absolute top-[calc(var(--cell)*0.3)] right-[calc(var(--cell)*0.3)] z-2 flex size-[max(1.125rem,calc(var(--cell)*0.6))] translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-attention text-white not-italic shadow-sm"
+        >
+          <span className="absolute inset-0 rounded-full bg-attention motion-safe:animate-ping motion-safe:[animation-duration:2s]" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="relative size-[60%]">
+            <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z" />
+            <path d="M10 21h4" />
+          </svg>
+        </i>
       )}
       {children}
     </button>

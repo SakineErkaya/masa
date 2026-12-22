@@ -1,4 +1,4 @@
-import { guestTableStateSchema, type PlaceOrderInput } from "@repo/shared/ordering";
+import { guestTableStateSchema, type PlaceOrderInput, type WaiterCallReason } from "@repo/shared/ordering";
 import { realtimeTicketSchema } from "@repo/shared/realtime";
 import { apiFetch, jsonBody } from "@/shared/api";
 
@@ -27,6 +27,14 @@ export function placeOrder(table: TableAddress, idempotencyKey: string, order: P
   });
 }
 
-// Live updates of this table; needs the phone's session (it has one once it has sent an order)
+// "Garson" and "Hesap": one open call per table, a bill request wins over a plain call
+export const callWaiter = (table: TableAddress, reason: WaiterCallReason) =>
+  apiFetch(`${pathOf(table)}/call`, guestTableStateSchema, jsonBody({ reason }));
+
+// "Vazgeç": takes the table's call back, whichever phone made it
+export const cancelCall = (table: TableAddress) =>
+  apiFetch(`${pathOf(table)}/call`, guestTableStateSchema, { method: "DELETE" });
+
+// Live updates of this table; needs the phone's session (it has one once it has sent an order or called a waiter)
 export const getTableTicket = (table: TableAddress) =>
   apiFetch(`${pathOf(table)}/ticket`, realtimeTicketSchema, { method: "POST" });
