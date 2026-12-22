@@ -1,4 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
+import type { SalesReport } from "@repo/shared/reporting";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -11,9 +12,10 @@ import {
   DEMO_TABLES,
   seedDemo,
 } from "../prisma/demo-data";
+import { HISTORY_DAYS, seedDemoHistory } from "../prisma/demo-history";
 import { SystemPrismaService } from "../src/shared/prisma/system-prisma.service";
 import { ImageStorage } from "../src/shared/storage/image-storage";
-import { createTestApp, resetDatabase } from "./helpers";
+import { createTestApp, loginCookie, resetDatabase } from "./helpers";
 import type { MemoryImageStorage } from "./memory-image-storage";
 
 describe("demo seed", () => {
@@ -54,6 +56,41 @@ describe("demo seed", () => {
     expect(await prisma.menuItem.count({ where: { imageKey: { not: null } } })).toBe(photoCount);
     expect(storage.files.size).toBe(photoCount * 2);
   });
+
+  it("fills two months of closed tables once, and the dashboard reads them", async () => {
+    const checks = await prisma.check.count({ where: { status: "CLOSED" } });
+    expect(checks).toBeGreaterThan(HISTORY_DAYS * 10);
+    // The run in the first test was the second one: nothing was added twice
+    const { historyDays } = await seedDemo(prisma, app.get<MemoryImageStorage>(ImageStorage));
+    expect(historyDays).toBe(0);
+    expect(await prisma.check.count({ where: { status: "CLOSED" } })).toBe(checks);
+    // Every portion paid in full, as the cash desk would have it
+    const [paid] = await prisma.$queryRaw<{ items: bigint; allocated: bigint; payments: bigint }[]>`
+      SELECT (SELECT SUM("unitPriceKurus"::bigint * "quantity") FROM "OrderItem") AS items,
+             (SELECT SUM("amountKurus")::bigint FROM "PaymentAllocation") AS allocated,
+             (SELECT SUM("amountKurus")::bigint FROM "Payment") AS payments`;
+    expect(Number(paid?.allocated)).toBe(Number(paid?.items));
+    expect(Number(paid?.payments)).toBe(Number(paid?.items));
+
+    const cookie = await loginCookie(app, "owner@demo.masa.app", DEMO_PASSWORD);
+    const report = (await request(app.getHttpServer()).get("/api/reports/sales").set("Cookie", cookie).expect(200)).body as SalesReport;
+    expect(report.days.every((day) => day.checkCount > 0 && day.revenueKurus > 0)).toBe(true);
+    expect(report.topItems).toHaveLength(5);
+    expect(report.paymentMethods.map((method) => method.method).sort()).toEqual(["CARD", "CASH"]);
+    expect(report.prepTime.medianMinutes).toBeGreaterThan(0);
+    // Seeding hashes five passwords and writes two months of tables
+  }, 30_000);
+
+  it("fills a day that only has a table closed by hand", async () => {
+    const restaurant = await prisma.restaurant.findUniqueOrThrow({ where: { slug: "demo" } });
+    const table = await prisma.table.findFirstOrThrow({ where: { restaurantId: restaurant.id } });
+    await prisma.check.create({ data: { restaurantId: restaurant.id, tableId: table.id, joinCode: "1234", status: "CLOSED", closedAt: new Date() } });
+    const before = await prisma.check.count({ where: { status: "CLOSED" } });
+    // Run as tomorrow: today is the one new day, though it already has a closed table
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    expect(await seedDemoHistory(prisma, restaurant.id, tomorrow)).toBe(1);
+    expect(await prisma.check.count({ where: { status: "CLOSED" } })).toBeGreaterThan(before + 10);
+  }, 15_000);
 
   it.each(DEMO_STAFF)("lets $email log in as $role", async ({ email, role }) => {
     const res = await request(app.getHttpServer())

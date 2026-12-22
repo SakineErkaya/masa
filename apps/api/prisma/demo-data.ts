@@ -5,6 +5,7 @@ import type { PrismaClient } from "../src/generated/prisma/client";
 import type { Allergen, Role, Station } from "../src/generated/prisma/enums";
 import { newImageKey, processItemImage, saveImageFiles } from "../src/modules/menu/item-image";
 import type { ImageStorage } from "../src/shared/storage/image-storage";
+import { seedDemoHistory } from "./demo-history";
 
 // Public demo credentials for local development; never seeded in production
 export const DEMO_PASSWORD = "demo1234";
@@ -249,6 +250,8 @@ export async function seedDemo(prisma: PrismaClient, storage: ImageStorage) {
   await seedDemoPhotos(prisma, storage, restaurant.id);
   await seedDemoTables(prisma, restaurant.id);
   await seedDemoFloor(prisma, restaurant.id);
+  // After the menu, the tables and the cashier: the history is made of them
+  const historyDays = await seedDemoHistory(prisma, restaurant.id);
 
-  return { restaurant, staffCount: DEMO_STAFF.length };
+  return { restaurant, staffCount: DEMO_STAFF.length, historyDays };
 }

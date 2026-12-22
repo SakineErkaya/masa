@@ -79,7 +79,8 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Modül sınırını denetleyen lint kuralı (bir modül başka modülün tablosunu okumasın).
 - [ ] Raporda tarih aralığı seçimi, CSV dışa aktarma ve gün dönümü saati yok (gece yarısından sonra kapanan masa ertesi güne yazılır; barlar için "gün 05:00'te biter" ayarı gerekebilir).
 - [ ] Rapor sorguları her açılışta hesaplanıyor; çok büyük restoranda yavaşlarsa `reporting` içinde özet tabloya geçilecek. `Check(restaurantId, status, closedAt)` için ayrı indeks şimdilik yok.
-- [ ] Demo verisinde geçmiş satış yok: panelin grafikleri yalnızca denemede kapanan masaları gösteriyor.
+- [ ] Canlı demoda geçmiş satış nasıl olacak, belli değil: seed `NODE_ENV=production`'da çalışmayı reddediyor ve geçmiş gün gün eskiyor (seed her çalıştığında yalnızca eksik günleri ekler). Seçenekler: canlı veritabanına bir kez elle seed (bilinçli istisna), ya da her gece dünü dolduran zamanlanmış iş (BullMQ geldiğinde).
+- [ ] Demo geçmişi yalnızca `Europe/Istanbul` saat dilimli restorana yazılıyor (sabit +03:00 ile kuruluyor); başka dilimde sessizce atlanır.
 - [ ] Panelde koyu tema yok; açılırsa grafik renkleri (`pay-card`, `pay-cash`) koyu yüzeyde doğrulayıcıdan geçirilmeli (şu anki koyu değerler açıklık ve doygunluk eşiğine takılıyor).
 - [ ] Yanlış restoran adresi doğru ekranı gösteriyor ama HTTP 200 dönüyor (bilerek; gerekirse değiştirilecek).
 - [ ] E-posta doğrulama (isteğe bağlı).

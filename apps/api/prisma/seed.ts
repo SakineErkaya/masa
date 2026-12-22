@@ -18,10 +18,11 @@ async function main() {
   try {
     // The same storage the API uses, or it would not find the photos
     const storage = createImageStorage(new ConfigService(validateEnv(process.env)));
-    const { restaurant } = await seedDemo(prisma, storage);
+    const { restaurant, historyDays } = await seedDemo(prisma, storage);
     console.log(`Seeded "${restaurant.name}" (slug: ${restaurant.slug}). Demo logins, password "${DEMO_PASSWORD}":`);
     for (const staff of DEMO_STAFF) console.log(`  ${staff.role.padEnd(8)} ${staff.email}`);
     console.log(`Guest menu at a table: /m/${restaurant.slug}/${DEMO_TABLES[6]?.code}`);
+    console.log(historyDays > 0 ? `Added ${historyDays} days of closed tables for the dashboard.` : "Sales history already there.");
   } finally {
     await prisma.$disconnect();
   }

@@ -81,7 +81,7 @@ cd apps/api && pnpm exec prisma migrate dev --name <ad>   # şema değişikliği
 pnpm db:roles          # migration'dan sonra bir kez: masa_app/masa_system rollerine .env'deki parolaları verir
 pnpm test              # birim testleri (DB'siz, api ve web: src/**/*.spec.ts)
 pnpm test:e2e          # e2e (test/**/*.e2e-spec.ts); masa_test DB'sini kendisi oluşturur ve migrate eder
-pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu + 11 ürün fotoğrafı + 10 masa (tekrar çalıştırılabilir)
+pnpm db:seed           # demo restoran "Lezzet Durağı" + her rolden personel + 5 kategori/15 ürünlük menü + 3 seçenek grubu + 11 ürün fotoğrafı + 10 masa + son 60 günün kapanmış masaları (tekrar çalıştırılabilir, yalnızca eksik günleri ekler)
 ```
 
 Demo girişleri (yalnızca yerel; parola `demo1234`): `owner@`, `manager@`, `waiter@`, `kitchen@`, `cashier@demo.masa.app`. Seed `NODE_ENV=production` iken çalışmayı reddeder.
@@ -96,7 +96,7 @@ Testler: Vitest 5 + `unplugin-swc` (Nest DI için decorator metadata) + Supertes
 - [x] NestJS API (`apps/api`), Prisma 7 ve ilk şema (`Restaurant`, `User`, `Membership`, `Role`), `GET /api/health` (DB kontrolü, 503)
 - [x] Modüler monolit klasör yapısı (`modules/`, `shared/`)
 - [x] GitHub Actions CI (lint, typecheck, build, unit, Postgres'li e2e) + `main` dal koruması
-- [x] Demo verisi: `pnpm db:seed` (menü ve masalar dahil)
+- [x] Demo verisi: `pnpm db:seed` (menü, masalar ve 60 günlük satış geçmişi; `prisma/demo-history.ts`, aynı tohumla hep aynı günler)
 - [x] Menü API'si (`menu`): kategori/ürün CRUD (yazma OWNER/MANAGER), arşivleme, fiyat geçmişi (`PriceHistory`, tek açık aralık), bileşik FK ile restoranlar arası bağlantı engeli
 - [x] Menü: seçenek grupları API'si (paylaşılan `ModifierGroup` kütüphanesi + `MenuItemModifierGroup` bağlantısı, min/max seçim, `PUT /menu/items/:id/modifier-groups`, `GET /menu` ürünlerin gruplarını taşır); panel arayüzü tasarım aşamasından sonra
 - [x] Menü yönetimi paneli (web, `/dashboard/menu`): kategori/ürün ekle-düzenle-kaldır, tükendi anahtarı (iyimser), rol bazlı salt okunur görünüm, `@repo/shared/money` (kuruş biçimlendirme/ayrıştırma); `apiFetch` otomatik yenilemesi tarayıcıda doğrulandı
