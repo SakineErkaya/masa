@@ -166,6 +166,7 @@ export function GuestMenu({ slug, restaurantName, tableName, tableCode, categori
         open={listOpen}
         onOpenChange={setListOpen}
         onQuantityChange={list.setQuantity}
+        onNoteChange={list.setNote}
         onClear={list.clear}
         ordering={
           tableCode

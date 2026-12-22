@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { addLine, savedListSchema, setQuantity, type SavedLine } from "./guest-list";
+import { addLine, savedListSchema, setNote, setQuantity, type SavedLine } from "./guest-list";
 
 // A list from last week's dinner must not greet the guest today
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
@@ -71,6 +71,7 @@ export function useGuestList(slug: string) {
     lines,
     add: (line: SavedLine) => write(key, addLine(stored(), line)),
     setQuantity: (lineKey: string, quantity: number) => write(key, setQuantity(stored(), lineKey, quantity)),
+    setNote: (lineKey: string, note: string) => write(key, setNote(stored(), lineKey, note)),
     clear: () => write(key, []),
   };
 }

@@ -11,6 +11,7 @@ const item = (station: KitchenItem["station"], status: KitchenItem["status"], ex
   name: "Izgara köfte",
   quantity: 1,
   choices: [],
+  note: null,
   station,
   status,
   readyAt: status === "READY" ? minutesAgo(1) : null,

@@ -52,6 +52,7 @@ export function OrderPanel({ order, now, role, pending, error, onStep, onReject 
                   </p>
                 </div>
                 {item.choices.length > 0 && <p className="text-sm">{item.choices.join(", ")}</p>}
+                {item.note && <p className="text-sm font-semibold wrap-break-word">Not: {item.note}</p>}
                 {!isWaiting && (
                   <div className="flex min-h-8 flex-wrap items-center gap-2">
                     <span className="mr-auto text-sm text-muted-foreground">{itemStatusLabel[item.status]}</span>

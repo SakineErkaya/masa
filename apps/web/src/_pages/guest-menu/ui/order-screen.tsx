@@ -130,6 +130,7 @@ function OrderItems({ order, imageOf }: { order: GuestOrder; imageOf: (menuItemI
               {item.quantity} × {item.name}
             </p>
             {item.choices.length > 0 && <p className="mt-0.5 text-sm">{item.choices.join(", ")}</p>}
+            {item.note && <p className="mt-0.5 text-sm wrap-break-word">“{item.note}”</p>}
             {item.isCancelled && <p className="mt-0.5 text-sm">İptal edildi</p>}
           </div>
           {!item.isCancelled && (

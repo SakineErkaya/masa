@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ListLine } from "../model/guest-list";
 import type { Outcome } from "../model/use-table-orders";
 import { JoinForm } from "./join-form";
+import { LineNote } from "./line-note";
 import { Plate } from "./plate";
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -13,6 +14,7 @@ type ListSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onQuantityChange: (key: string, quantity: number) => void;
+  onNoteChange: (key: string, note: string) => void;
   onClear: () => void;
   // null: no table is known (menu opened without its QR), so the list is read to the waiter
   ordering: {
@@ -37,7 +39,7 @@ function describe(isEmpty: boolean, ordering: ListSheetProps["ordering"]) {
     : "Masanın ilk siparişini garson onaylar, sonrakiler doğrudan mutfağa gider.";
 }
 
-export function ListSheet({ lines, open, onOpenChange, onQuantityChange, onClear, ordering }: ListSheetProps) {
+export function ListSheet({ lines, open, onOpenChange, onQuantityChange, onNoteChange, onClear, ordering }: ListSheetProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,7 +74,10 @@ export function ListSheet({ lines, open, onOpenChange, onQuantityChange, onClear
                     {line.problem ? (
                       <p className="mt-0.5 text-sm font-semibold text-destructive">{line.problem}</p>
                     ) : (
-                      <p className="mt-0.5 tabular-nums">{formatKurus(line.totalKurus)}</p>
+                      <>
+                        <p className="mt-0.5 tabular-nums">{formatKurus(line.totalKurus)}</p>
+                        <LineNote dishName={line.name} note={line.note} onSave={(note) => onNoteChange(line.key, note)} />
+                      </>
                     )}
                   </div>
                   <QuantityStepper

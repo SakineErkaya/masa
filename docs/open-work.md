@@ -22,7 +22,8 @@ Bilerek ertelenen işler ve bilinen sınırlar. Biten madde silinir, yeni ertele
 - [ ] Misafir yalnızca kendi telefonunun siparişlerini görüyor; masanın tamamı ve toplam hesap sonra.
 - [ ] Onay bekleyen siparişin süresi dolmuyor; saatler sonra da onaylanabilir.
 - [ ] Eski `GuestSession` kayıtlarını temizleyen görev (BullMQ ile).
-- [ ] Sipariş notu ("soğansız").
+- [ ] Sipariş notu serbest metin: uygunsuz bir söz personelin ekranına çıkabilir. Süzme yok; personel siparişi reddedebilir.
+- [ ] Personel notu düzenleyemez; siparişin tamamına not ve hazır not etiketleri yok.
 - [ ] Garson çağrısında ses ya da titreşim yok; şerit sessizce belirir. Garson uygulaması gelince bildirim (push) olacak.
 - [ ] Çağrı belirli bir garsona atanmaz; bölüm/masa sorumlusu yok, çağrıyı herkes görür.
 - [ ] Çağrı açıkken misafir ekrandan "Hesap"a yükseltemez (API destekliyor, ekranda yer yok).

@@ -108,7 +108,7 @@ export function useTableOrders(slug: string, code: string | null) {
     const sendOnce = () =>
       attempt((table) =>
         placeOrder(table, key, {
-          lines: lines.map(({ itemId, modifierIds, quantity }) => ({ itemId, modifierIds, quantity })),
+          lines: lines.map(({ itemId, modifierIds, quantity, note }) => ({ itemId, modifierIds, quantity, note })),
           expectedTotalKurus,
         }),
       );

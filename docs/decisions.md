@@ -308,3 +308,13 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Ekranlar.** Misafir: başlığın sağında iki küçük düğme; tek dokunuş çağırır (yanlışlıkla gelen garson, ulaşılamayan garsondan ucuzdur), yerine "Garson çağrıldı · Vazgeç" gelir. Çağrı açıkken başlıkta yalnızca bu durum kalır, restoran adı kesilmesin diye; o sırada hesap istemek ekrandan yapılmaz, gelen garsona söylenir (API yine kabul eder). Çağrı açıkken telefon canlı bağlantıda kalır. Panel: her sayfada başlığın altında turuncu şerit (en uzun bekleyen solda, dakika, "Gittim"), salon planında masanın köşesinde zil, masa özetinde "Gittim". Turuncu panelde zaten "biri ilgilenmeli" demek; yeni renk eklenmedi.
 
 **Tek liste, tek bağlantı.** Çağrılar panel kabuğundaki bir sağlayıcıda (`features/waiter-calls`, `WaiterCallsProvider`) tutulur; şerit ve salon planı aynı listeyi okur. "Gittim" iyimserdir: çağrı hemen kaybolur, sunucu reddederse geri gelir ve mesaj çıkar.
+
+### Sipariş notu
+
+**Not satıra yazılır, siparişin tamamına değil.** Mutfak "burger soğansız" diye okur; siparişe tek not ("biri soğansız") hangi tabağın olduğunu belirsiz bırakır. Elenen: sipariş başına not (gerekirse ayrıca eklenir), hazır not etiketleri ("Acısız", "Sos ayrı"; yapılandırılmış seçimler zaten seçenek gruplarıyla yapılıyor, not geri kalan her şey için).
+
+**Misafir notu Listem'de yazar.** Her satırın altında "Not ekle"; alan dokununca açılır, alandan çıkınca ya da Enter'da kaydedilir, Escape eski notu korur. Ürün penceresinde değil, çünkü seçeneksiz ürünler tek dokunuşla listeye gider ve pencere hiç açılmaz. Notlu ve notsuz aynı ürün iki ayrı satırdır (satır anahtarında not var); not eşitlenirse satırlar birleşir. Eski kayıtlı listelerde not yok sayılır.
+
+**Not fiyatı değiştirmez ve sunucuda temizlenir.** En çok 140 karakter (`MAX_NOTE_LENGTH`, sütun `VARCHAR(140)`). Satır sonları, sekmeler, görünmez ve yön değiştiren karakterler tek boşluğa iner (`cleanNote`); boş kalırsa not yok. Böylece not fişte tek satırdır ve yazı yönü hilesiyle başka bir şey gibi görünemez. Metin React ile kaçışlı yazıldığı için HTML olarak çalışmaz.
+
+**Nerede görünür:** misafirin sipariş takibi (tırnak içinde), Siparişler panelinde satır özetinde ("Not: …"), mutfak fişinde ürün adının altında, seçeneklerden parlak ve italik (gözden kaçmaması gereken şey bu). Kasa fişinde ve "Toplam bekleyen" sayımında yok: aynı yemek notlu da olsa birlikte pişer ve sayılır.
