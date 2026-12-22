@@ -36,6 +36,10 @@
       "types": "./src/realtime.ts",
       "default": "./dist/realtime.js"
     },
+    "./reporting": {
+      "types": "./src/reporting.ts",
+      "default": "./dist/reporting.js"
+    },
     "./restaurant": {
       "types": "./src/restaurant.ts",
       "default": "./dist/restaurant.js"

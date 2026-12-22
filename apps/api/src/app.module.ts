@@ -7,6 +7,7 @@ import { IdentityModule } from "./modules/identity/identity.module";
 import { MenuModule } from "./modules/menu/menu.module";
 import { OrderingModule } from "./modules/ordering/ordering.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
+import { ReportingModule } from "./modules/reporting/reporting.module";
 import { TenancyModule } from "./modules/tenancy/tenancy.module";
 import { validateEnv } from "./shared/config/env";
 import { EventsModule } from "./shared/events/events.module";
@@ -31,6 +32,7 @@ import { RedisModule } from "./shared/redis/redis.module";
     FloorModule,
     OrderingModule,
     BillingModule,
+    ReportingModule,
     RealtimeModule,
   ],
 })
