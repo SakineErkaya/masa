@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { whyUnavailable } from "../model/choices";
 import { dishesOf, type Dish, type GuestCategory } from "../model/dish";
+import { useClosedNotice } from "../model/closed-notice";
 import { flyToList } from "../model/fly-to-list";
 import { groundOf } from "../model/ground";
 import { readList } from "../model/guest-list";
@@ -15,6 +16,7 @@ import { useTurntable } from "../model/use-turntable";
 import { itemAt } from "../model/wheel";
 import { ActionBar } from "./action-bar";
 import { CallButtons } from "./call-buttons";
+import { ClosedScreen } from "./closed-screen";
 import { dishSummary } from "./dish-price";
 import { DishSheet } from "./dish-sheet";
 import { ListSheet } from "./list-sheet";
@@ -43,6 +45,7 @@ export function GuestMenu({ slug, restaurantName, tableName, tableCode, categori
   const list = useGuestList(slug);
   const lines = readList(list.lines, dishes);
   const table = useTableOrders(slug, tableCode);
+  const closedNotice = useClosedNotice(slug, tableCode, table.closed);
   const router = useRouter();
 
   const screen = useRef<HTMLElement>(null);
@@ -195,6 +198,18 @@ export function GuestMenu({ slug, restaurantName, tableName, tableCode, categori
           if (document.activeElement === document.body) wheel.stage.current?.focus({ preventScroll: true });
         }}
         onJoin={table.join}
+      />
+
+      <ClosedScreen
+        closed={table.closed}
+        dishes={dishes}
+        ground={ground}
+        tableName={tableName}
+        open={closedNotice.isOpen}
+        onClose={() => {
+          closedNotice.dismiss();
+          if (document.activeElement === document.body) wheel.stage.current?.focus({ preventScroll: true });
+        }}
       />
 
       <p className="sr-only" aria-live="polite">

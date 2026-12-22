@@ -24,7 +24,7 @@ const POLL_LIVE_MS = 30_000;
 const POLL_OFFLINE_MS = 5_000;
 const RETRY_AFTER_MS = 1_000;
 
-const NOWHERE: GuestTableState = { isAdmitted: false, joinCode: null, canJoin: false, call: null, orders: [] };
+const NOWHERE: GuestTableState = { isAdmitted: false, joinCode: null, canJoin: false, call: null, closed: null, orders: [] };
 
 export type Outcome = { ok: true } | { ok: false; reason: OrderRefusal["reason"] | null; message: string };
 
@@ -52,8 +52,9 @@ export function useTableOrders(slug: string, code: string | null) {
     [slug, code],
   );
 
-  // Something the staff will answer: an order on its way, or a waiter called to the table
-  const live = state.orders.some(isLive) || state.call !== null;
+  // Something the staff will answer (an order on its way, a waiter called), or a table that is
+  // open: its closing brings the thank-you while the phone is still on the table
+  const live = state.orders.some(isLive) || state.call !== null || state.isAdmitted;
   // Connected only while waiting for the staff: a phone that just looks at the menu needs nothing
   const { isLive: isConnected } = useLiveUpdates({
     enabled: live && code !== null,
@@ -71,7 +72,7 @@ export function useTableOrders(slug: string, code: string | null) {
     return () => document.removeEventListener("visibilitychange", refreshIfVisible);
   }, [refresh]);
 
-  // Polling only while waiting for the staff. Only sets the pace: a change of pace (connected or
+  // Polling only while live (see above). Only sets the pace: a change of pace (connected or
   // not) asks nothing by itself, the connection reloads on connecting anyway.
   useEffect(() => {
     if (!live) return;

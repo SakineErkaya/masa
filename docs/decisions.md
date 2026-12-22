@@ -318,3 +318,13 @@ Tasarım 21 Aralık 2026'da onaylandı; prototip `docs/prototypes/kds`. Dayanak:
 **Not fiyatı değiştirmez ve sunucuda temizlenir.** En çok 140 karakter (`MAX_NOTE_LENGTH`, sütun `VARCHAR(140)`). Satır sonları, sekmeler, görünmez ve yön değiştiren karakterler tek boşluğa iner (`cleanNote`); boş kalırsa not yok. Böylece not fişte tek satırdır ve yazı yönü hilesiyle başka bir şey gibi görünemez. Metin React ile kaçışlı yazıldığı için HTML olarak çalışmaz.
 
 **Nerede görünür:** misafirin sipariş takibi (tırnak içinde), Siparişler panelinde satır özetinde ("Not: …"), mutfak fişinde ürün adının altında, seçeneklerden parlak ve italik (gözden kaçmaması gereken şey bu). Kasa fişinde ve "Toplam bekleyen" sayımında yok: aynı yemek notlu da olsa birlikte pişer ve sayılır.
+
+### Masa kapanınca misafir ekranı
+
+**Teşekkür ve tabaklar.** Adisyon kapanınca telefonda "Hesabınız kapandı / Afiyet olsun, yine bekleriz." ve sipariş takibindeki halkanın dolu hali, üstünde bu telefondan söylenen yemeklerin tabakları ("Bu telefondan: 2 Mercimek çorbası ve 1 Izgara köfte"). Fiyat yok: masa hesabı her türlü bölmüş olabilir, telefonun toplamı ödenenle karıştırılırdı. Elenen: yalnızca teşekkür (ne yenildiği görünmez), sipariş dökümü ve toplam (fişe benzer, mali belge değil).
+
+**Ek tablo yok.** Durum yanıtında `closed`: telefonun bağlı olduğu adisyon (`GuestSession.checkId`) son 2 saatte kapandıysa ve telefonda yeni bir oturumun siparişi yoksa dolar. Yemekler o adisyonun bu telefondan onaylanmış, iptal edilmemiş satırlarıdır; aynı yemek birleşir. Masaya katılmamış telefon ve yalnızca menüye bakan görmez. Yeni sipariş verince kapanış biter.
+
+**Bir kez gösterilir.** "Menüye dön" hangi kapanışın görüldüğünü telefonda saklar (`masa:closed:<slug>:<kod>` = kapanış zamanı); yenileyince tekrar gelmez. Saklama yasaksa (gizli sekme) sayfa açık kaldıkça hatırlanır.
+
+**Masa açıkken telefon canlı bağlantıda.** Önceden bağlantı yalnızca yolda bir sipariş ya da açık çağrı varken açıktı; yemekler servis edilince kapanıyor, kapanış ancak ekrana tekrar bakılınca görünüyordu. Artık masaya katılmış telefon masa açık olduğu sürece bağlı (yoklama yedek, 30 sn).

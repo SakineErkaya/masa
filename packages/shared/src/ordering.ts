@@ -68,6 +68,13 @@ export const callWaiterSchema = z.object({ reason: waiterCallReasonSchema });
 // The table's open call, as every phone at the table sees it
 export const guestCallSchema = z.object({ reason: waiterCallReasonSchema, createdAt: z.iso.datetime() });
 
+// The sitting this phone was part of has just ended: what it ordered, for the thank-you screen.
+// No prices: the table may have split the bill any way.
+export const guestClosedSchema = z.object({
+  closedAt: z.iso.datetime(),
+  items: z.array(z.object({ menuItemId: z.uuid(), name: z.string(), quantity: z.number().int() })),
+});
+
 // Where this phone stands at this table
 export const guestTableStateSchema = z.object({
   // Admitted phones order without approval and see the code to share with friends
@@ -78,6 +85,8 @@ export const guestTableStateSchema = z.object({
   orders: z.array(guestOrderSchema),
   // Null when nobody at the table is waiting for staff
   call: guestCallSchema.nullable(),
+  // Set for a while after this phone's table was closed, until it orders again
+  closed: guestClosedSchema.nullable(),
 });
 
 // A refusal the phone has to react to, sent with 409. `message` is ready to show.
@@ -203,6 +212,7 @@ export type OrderState = z.infer<typeof orderStateSchema>;
 export type GuestOrder = z.infer<typeof guestOrderSchema>;
 export type GuestTableState = z.infer<typeof guestTableStateSchema>;
 export type GuestCall = z.infer<typeof guestCallSchema>;
+export type GuestClosed = z.infer<typeof guestClosedSchema>;
 export type WaiterCallReason = z.infer<typeof waiterCallReasonSchema>;
 export type CallWaiterInput = z.infer<typeof callWaiterSchema>;
 export type WaiterCall = z.infer<typeof waiterCallSchema>;
