@@ -2,7 +2,7 @@ import { MAX_LINE_QUANTITY } from "@repo/shared/ordering";
 import { describe, expect, it } from "vitest";
 import { groupHint, toggleChoice, unansweredGroup, unitPrice, whyUnavailable, type ChoiceGroup } from "./choices";
 import type { Dish } from "./dish";
-import { addLine, lineKey, readList, setQuantity, type SavedLine } from "./guest-list";
+import { addLine, lineKey, readList, savedListSchema, setNote, setQuantity, type SavedLine } from "./guest-list";
 
 const modifier = (id: string, priceDeltaKurus = 0, isAvailable = true) => ({
   id,
@@ -82,6 +82,22 @@ describe("saved list", () => {
     expect(lines).toEqual([line({ quantity: 3 })]);
     expect(addLine(lines, line({ modifierIds: ["iyi"] }))).toHaveLength(2);
     expect(addLine(lines, line({ quantity: MAX_LINE_QUANTITY }))[0]?.quantity).toBe(MAX_LINE_QUANTITY);
+  });
+
+  it("keeps a noted line apart, and joins it again when the notes match", () => {
+    const plain = line();
+    const noted = setNote([plain, line({ quantity: 2 })], lineKey(plain), "  soğansız \n lütfen ");
+    expect(noted).toEqual([line({ quantity: 3, note: "soğansız lütfen" })]);
+    const two = addLine(noted, line());
+    expect(two.map((l) => l.note)).toEqual(["soğansız lütfen", undefined]);
+    // Same words: one line of four
+    expect(setNote(two, lineKey(line()), "soğansız lütfen")).toEqual([line({ quantity: 4, note: "soğansız lütfen" })]);
+    // Emptied: back to a plain line
+    expect(setNote(noted, lineKey(noted[0] ?? line()), "   ")).toEqual([line({ quantity: 3 })]);
+  });
+
+  it("reads lists saved before notes", () => {
+    expect(savedListSchema.parse({ savedAt: 1, lines: [{ itemId: "a", name: "A", modifierIds: [], quantity: 1 }] }).lines[0]?.note).toBeUndefined();
   });
 
   it("removes a line at zero", () => {

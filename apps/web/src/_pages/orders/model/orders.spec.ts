@@ -17,6 +17,7 @@ function order(state: OrderState, statuses: ItemStatus[] = ["NEW"], tableName = 
       name: i === 0 ? "Çorba" : "Ayran",
       quantity: i + 1,
       choices: [],
+      note: null,
       unitPriceKurus: 1_000,
       isCancelled: status === "VOID",
       vatRate: 10,

@@ -15,6 +15,7 @@ const line = (key: string, problem: string | null = null): ListLine => ({
   name: key,
   quantity: 1,
   choices: [],
+  note: "",
   dish: null,
   totalKurus: 1_000,
   problem,

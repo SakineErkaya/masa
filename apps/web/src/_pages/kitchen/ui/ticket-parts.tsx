@@ -59,7 +59,7 @@ export function ContinuedHead({ tableName }: { tableName: string }) {
 }
 
 export function LineRow({ line, isLit, onToggle }: { line: Line; isLit: boolean; onToggle?: () => void }) {
-  const said = [line.quantity, line.name, ...line.choices].join(", ");
+  const said = [line.quantity, line.name, ...line.choices, ...(line.note ? [`not: ${line.note}`] : [])].join(", ");
   return (
     <button
       type="button"
@@ -78,6 +78,12 @@ export function LineRow({ line, isLit, onToggle }: { line: Line; isLit: boolean;
       />
       {line.choices.length > 0 && (
         <span className="col-start-2 col-end-4 text-base font-semibold text-kitchen-muted">{line.choices.join(", ")}</span>
+      )}
+      {/* The guest's own words: brighter than the choices, it is what gets missed */}
+      {line.note && (
+        <span className={`col-start-2 col-end-4 text-lg font-bold wrap-break-word italic ${line.isDone ? "text-kitchen-muted" : ""}`}>
+          “{line.note}”
+        </span>
       )}
     </button>
   );
